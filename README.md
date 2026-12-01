@@ -8,6 +8,10 @@ The initial target is the known NS58 V3.7 firmware. Firmware is supplied at
 runtime and verified against its known SHA-256. No GuliKit firmware is included
 in this repository. NS59 / Elves 2 Pro is not supported.
 
+This research branch also contains a [FatFs image-only copy prototype](docs/fatfs-copy-prototype.md).
+It exercises an ordinary file copy without mounting a disk in macOS or sending USB
+commands. The GUI, normal CLI, and previously tested NS58 install path are unchanged.
+
 ## Status
 
 Build and offline tests pass on macOS 27.2.1 / Xcode 27.2 / Swift 6.4.2. The

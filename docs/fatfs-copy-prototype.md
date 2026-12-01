@@ -1,0 +1,51 @@
+# Can an embedded FAT library replace the handwritten filesystem writer?
+
+**Yes for the filesystem; the hardware trigger is a separate question.** On a reconstructed NS58 update-mode disk, Elm-Chan FatFs created and reopened the verified V3.7 firmware using ordinary file calls. The final on-disk state matches both successful USB captures except for timestamps. Its write requests do **not** match either host’s successful command sequence. No controller was connected to this experiment. Do not treat the resulting image as something to flash.
+
+## What runs
+
+The standalone SwiftPM product `fatfs-copy-probe` takes a saved volume image, imports an exact known NS58 V3.7 BIN/ZIP or downloads the existing hash-pinned mirror package, reads the root volume label, creates a new file, writes it, closes it, unmounts and remounts the RAM disk read-only, and reads the file back by name. The FAT library performs allocation, long and short name creation, directory updates and mirroring. The C module has no file-descriptor or USB backend. Neither the GUI nor the ordinary `gulikit` CLI links it.
+
+This uses [FatFs R0.16](https://elm-chan.org/fsw/ff/) plus both [upstream patches](https://elm-chan.org/fsw/ff/patches.html); the first is important for NS58's unusually small volume. See [exact upstream hashes, license and configuration](../Sources/CFatFsPrototype/PROVENANCE.md). FAT12/16/32 and sectors of 512, 1024, 2048 or 4096 bytes are enabled. This probe expects the volume boot record at offset zero, not a partition table; exFAT and formatting are disabled. Physical bounds are enforced separately: NS58 declares 123 sectors but only exposes 119. A short ES owner snapshot, for example, is not a full writable image.
+
+## Reproduce without a controller
+
+Run from the repository root using the project's macOS/Swift toolchain:
+
+```sh
+swift build --product fatfs-copy-probe
+swift test --filter FatImageLabTests
+```
+
+For a self-contained demo, use mtools to **create a new ordinary file** in a new temporary directory. It is not necessary to mount anything, run as root, or have private captures. mtools is a test tool, not an app dependency.
+
+```sh
+lab=$(mktemp -d) &&
+  mformat -C -i "$lab/blank.img" -f 1440 -v FATDEMO :: &&
+  swift run fatfs-copy-probe --image "$lab/blank.img" --download-supported --output "$lab/result.img" &&
+  mdir -i "$lab/result.img" ::
+```
+
+To use a package downloaded through [GuliKit's official NS58 page](https://www.gulikit.com/newsinfo/1071651.html), replace `--download-supported` with `--firmware "/path/to/NS58_Elves2_V3.7.zip"`. The optional automatic download is **not from GuliKit**: it reuses the application's reviewed TousLesDrivers mirror, which verifies both the ZIP and extracted BIN against pinned SHA-256s. The local import also verifies the member digest. Firmware is not bundled. There is no claim to download arbitrary models or bypass the manufacturer's browser download flow.
+
+The source image is never overwritten. Without `--output`, the probe prints results and discards the RAM copy. The optional output must be a **new** `.img` on internal non-removable storage; it is only published after verification. The CLI limits saved inputs to 128 MiB. A `WRITE` in the trace is a FatFs callback to memory, not a USB command. Only the canonical NS58 firmware is accepted by this CLI; the library tests also use synthetic data.
+
+## NS58 evidence
+
+Run the [comparison script](../scripts/compare-fatfs-capture.py) if the project's original private Windows and Linux capture folders are available under an evidence directory. GNU mtools is optional for the secondary readback; it was installed for the reported run.
+
+```sh
+python3 scripts/compare-fatfs-capture.py --captures ../outputs --probe .build/debug/fatfs-copy-probe
+```
+
+The script checks the raw capture hashes and reconstructs the comparison from the recorded traffic, not from the existing app's filesystem generator. The working input is **not** a newly acquired full dump. Eleven sectors were read in the Linux trace before the copy; a second FAT sector is inferred from the first. Other unknown sectors are filled once with zero and once with 0xA5. No unobserved baseline sector had to be read before overwrite by FatFs on either run. Every byte outside the captured change ranges was preserved.
+
+| What was compared | Result |
+| --- | --- |
+| Root label | FatFs read `GuliKit 3.7`, independent of Finder’s mount name. |
+| File contents and transfer slack | 51,188 exact bytes + 2,060 zeros; 53,248 bytes matched both real transfers. External mtools also recovered the exact BIN by its long filename. |
+| File metadata | Both FATs and both VFAT long-name entries were byte-identical to the references. Same DOS alias (`NS58_E~1.BIN`), start cluster and length. Whole final root sector matched aside from 11 timestamp bytes; unrelated entries unchanged. |
+| Write requests | FatFs: one preliminary root write, 13 individual data writes, FAT1, FAT2, final root (17 writes). Captured Linux: one 13-sector data write and one 3-sector FAT/root write (2). Captured Windows: 7 firmware-copy writes including intermediate root and FAT writes. Linux's mount-time boot-sector write is not counted. |
+| Other FAT types | Imported the pinned ZIP into newly mtools-formatted FAT12, FAT16 and FAT32 images and independently read the BIN back from each. These are generic image tests, not additional controller validations. |
+
+**Next integration step:** keep the downloader and its digest/model checks. Let FatFs build the proposed file on a RAM copy backed by the inspected sectors, with missing reads rejected. Feed *final* data and metadata to the current NS58 transport in the two ranges it already accepts, checking their bounds and verifying the result against the current writer before any live trial. Do not blindly forward the 17 FatFs callbacks. Conversely, do not assume they would fail: no device saw them. Other models can use the same filesystem API when their mode, payload and device-side acceptance are independently established.

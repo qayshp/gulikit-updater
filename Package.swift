@@ -12,12 +12,18 @@ let package = Package(
         .library(name: "AccessoryReproCore", targets: ["AccessoryReproCore"]),
         .executable(name: "GuliKitUpdater", targets: ["GuliKitUpdater"]),
         .executable(name: "gulikit", targets: ["GuliKitCLI"]),
+        .executable(name: "fatfs-copy-probe", targets: ["FatFsCopyProbe"]),
     ],
     dependencies: [
         .package(url: "https://github.com/weichsel/ZIPFoundation.git", exact: "0.9.20"),
     ],
     targets: [
         .target(name: "NS58Core"),
+        // These targets are image-only; the shipping GUI/CLI do not link FatFs.
+        .target(name: "CFatFsPrototype", publicHeadersPath: "include"),
+        .target(name: "FatImageLab", dependencies: ["CFatFsPrototype", "NS58Core"]),
+        .executableTarget(name: "FatFsCopyProbe", dependencies: ["FatImageLab", "FirmwareDownload", "NS58Core"]),
+        .testTarget(name: "FatImageLabTests", dependencies: ["FatImageLab"]),
         .target(name: "AccessoryReproCore"),
         .target(name: "FirmwareCatalog"),
         .target(name: "FirmwareDownload", dependencies: [
