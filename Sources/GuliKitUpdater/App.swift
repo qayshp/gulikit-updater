@@ -638,11 +638,19 @@ private final class App: NSObject, NSApplicationDelegate {
                 do {
                     try await Task.detached {
                         // Re-read under the same exclusive claim immediately before writing.
-                        let baseline = try opened.transport.readBlocks(atLBA: 0, count: UInt16(NS58FatFsPlanner.readBlockCount))
-                        let plan = try NS58FatFsPlanner.makeUpdatePlan(baseline: baseline, firmware: firmware)
-                        logger.info("LIVE WRITE START: LBA 10 (53248 bytes), then LBA 1 (12288 bytes); both buffers matched.")
-                        for write in plan.writes {
-                            try opened.transport.writeBlocks(atLBA: write.lba, data: write.bytes)
+                        try NS58InstallTransaction.run(firmware: firmware, read: { lba, blocks in
+                            try opened.transport.readBlocks(atLBA: lba, count: blocks)
+                        }, write: { lba, bytes in
+                            try opened.transport.writeBlocks(atLBA: lba, data: bytes)
+                        }) { event in
+                            // FatFs sector callbacks are RAM-only; keep their
+                            // verbose trace in the virtual tool, not USB logs.
+                            guard !event.phase.hasPrefix("fatfs-") else { return }
+                            let lba = event.lba.map(String.init) ?? "-"
+                            let bytes = event.bytes.map(String.init) ?? "-"
+                            let sha = event.sha256 ?? "-"
+                            let micros = event.elapsedMicroseconds ?? 0
+                            logger.info("NS58 install \(event.phase, privacy: .public) LBA=\(lba, privacy: .public) bytes=\(bytes, privacy: .public) SHA256=\(sha, privacy: .public) elapsed_us=\(micros)")
                         }
                     }.value
                     writesAcknowledged = true
@@ -680,6 +688,14 @@ private final class App: NSObject, NSApplicationDelegate {
 @main
 enum Main {
     @MainActor static func main() {
+        if CommandLine.arguments.dropFirst().contains("--virtual-ns58") {
+            #if DEBUG
+            exit(NS58VirtualDiagnostics.run(arguments: Array(CommandLine.arguments.dropFirst())))
+            #else
+            FileHandle.standardError.write(Data("Virtual NS58 diagnostics require a Debug build.\n".utf8))
+            exit(64)
+            #endif
+        }
         let app = NSApplication.shared
         app.delegate = App.shared
         app.run()

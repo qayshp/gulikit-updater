@@ -58,3 +58,43 @@ The script checks the raw capture hashes and reconstructs the comparison from th
 | Other FAT types | Imported the pinned ZIP into newly mtools-formatted FAT12, FAT16 and FAT32 images and independently read the BIN back from each. These are generic image tests, not additional controller validations. |
 
 **Validation boundary:** no controller has received this branch's FatFs buffers. The 17 intermediate library callbacks only touch RAM and are not forwarded to USB. The downloader, firmware digest/model checks, and controller-side completion checks are unchanged. Other models still require independent validation.
+
+## Signed app, virtual transport
+
+The GUI's update action and the Debug-only virtual entry point share
+`NS58InstallTransaction`. It requests the same 23-sector read, runs the
+parity-checked planner, and delivers the two validated buffers in order. Its
+next write starts only after the preceding transport call returns successfully.
+When the virtual option is supplied, the entry point branches before AppKit,
+the application delegate, and AccessoryAccess initialization. The test passes
+an archived fixture on stdin and uses memory-backed read/write callbacks with
+simulated acknowledgments. It cannot select a physical controller. There is no
+virtual runner in Release.
+
+With an existing Apple Development identity and matching local profile, build
+and replay from the repository root (no new signing assets required):
+
+```sh
+build_path="${HOME}/Library/Caches/GuliKitUpdater/FatFsVirtual"
+xcodebuild -project GuliKitUpdater.xcodeproj -scheme NativeUpdater \
+  -configuration Debug -destination 'platform=macOS,arch=arm64' \
+  -derivedDataPath "$build_path" build
+python3 scripts/test-signed-virtual-ns58.py \
+  --app "$build_path/Build/Products/Debug/GuliKit Updater.app" \
+  --captures ../outputs
+```
+
+The replay independently checks the signed app's trace, both ordered payload
+hashes, and the resulting virtual disk against the archived Linux bytes. Both
+reconstructed baseline fills are used. Fault cases cover a failed or short
+read, modified firmware, alternate FAT allocation, and failed acknowledgments
+for either write. It checks that no write follows a failed read/plan, that the
+second write never follows a failed first write, and that neither failure is
+retried. Add `--json` for per-event sector/count/length, SHA-256, elapsed
+microseconds, the FatFs RAM callbacks, and exception phases. Firmware bytes
+and USB identifiers are not included in that trace.
+
+This validates application-side sequencing with a signed build, **not** the
+GUI/claim flow, USB Mass Storage wire behavior, real controller acknowledgment,
+power-off, or post-restart verification. The original capture comparison and
+Swift tests remain separate checks.
