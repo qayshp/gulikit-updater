@@ -4,6 +4,7 @@ import IOKit
 @preconcurrency import IOUSBHost
 @preconcurrency import USBTransport
 import NS58Core
+import FatImageLab
 import FirmwareDownload
 import OSLog
 import Darwin
@@ -632,16 +633,17 @@ private final class App: NSObject, NSApplicationDelegate {
             operationRegistryID = opened.accessory.registryID
             requireFreshSession(opened.accessory.registryID, reason: .updateAttempted)
             writesAcknowledged = false; refreshButtons()
-            log("LIVE WRITE START: LBA 10 (53248 bytes), then LBA 1 (12288 bytes).")
+            log("Preparing NS58 update in memory; both FatFs write buffers must match the original planner.")
             Task {
                 do {
                     try await Task.detached {
                         // Re-read under the same exclusive claim immediately before writing.
-                        let baseline = try opened.transport.readBlocks(atLBA: 0, count: 23)
-                        let plan = try NS58FAT12.makeUpdatePlan(baseline: baseline,
-                            firmware: firmware, firmwareFilename: NS58Constants.firmwareName)
-                        try opened.transport.writeBlocks(atLBA: 10, data: plan.firmwarePayload)
-                        try opened.transport.writeBlocks(atLBA: 1, data: plan.metadataPayload)
+                        let baseline = try opened.transport.readBlocks(atLBA: 0, count: UInt16(NS58FatFsPlanner.readBlockCount))
+                        let plan = try NS58FatFsPlanner.makeUpdatePlan(baseline: baseline, firmware: firmware)
+                        logger.info("LIVE WRITE START: LBA 10 (53248 bytes), then LBA 1 (12288 bytes); both buffers matched.")
+                        for write in plan.writes {
+                            try opened.transport.writeBlocks(atLBA: write.lba, data: write.bytes)
+                        }
                     }.value
                     writesAcknowledged = true
                     supportHistory.record(.writesAcknowledged)

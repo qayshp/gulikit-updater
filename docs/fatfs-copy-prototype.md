@@ -4,7 +4,9 @@
 
 ## What runs
 
-The standalone SwiftPM product `fatfs-copy-probe` takes a saved volume image, imports an exact known NS58 V3.7 BIN/ZIP or downloads the existing hash-pinned mirror package, reads the root volume label, creates a new file, writes it, closes it, unmounts and remounts the RAM disk read-only, and reads the file back by name. The FAT library performs allocation, long and short name creation, directory updates and mirroring. The C module has no file-descriptor or USB backend. Neither the GUI nor the ordinary `gulikit` CLI links it.
+The standalone SwiftPM product `fatfs-copy-probe` takes a saved volume image, imports an exact known NS58 V3.7 BIN/ZIP or downloads the existing hash-pinned mirror package, reads the root volume label, creates a new file, writes it, closes it, unmounts and remounts the RAM disk read-only, and reads the file back by name. The FAT library performs allocation, long and short name creation, directory updates and mirroring. The C module has no file-descriptor or USB backend.
+
+On this branch, the NS58 GUI also uses FatFs, with the original planner retained as a fail-closed check. FatFs operates on the same 23 sectors the app already reads under the exclusive claim. No uncaptured bytes are synthesized. After FatFs verifies the file in RAM, the app applies the original planner's creation, modification and access dates/times to the new short directory entry. FatFs normally clears the last-access date at close. The app rejects **any** remaining byte mismatch in the image or write buffers before the first USB write; it does not fall back to the original writer. It then sends the existing two writes from the FatFs result: 13 sectors from LBA 10, followed by three from LBA 1. The ordinary `gulikit plan` command still runs the original planner offline.
 
 This uses [FatFs R0.16](https://elm-chan.org/fsw/ff/) plus both [upstream patches](https://elm-chan.org/fsw/ff/patches.html); the first is important for NS58's unusually small volume. See [exact upstream hashes, license and configuration](../Sources/CFatFsPrototype/PROVENANCE.md). FAT12/16/32 and sectors of 512, 1024, 2048 or 4096 bytes are enabled. This probe expects the volume boot record at offset zero, not a partition table; exFAT and formatting are disabled. Physical bounds are enforced separately: NS58 declares 123 sectors but only exposes 119. A short ES owner snapshot, for example, is not a full writable image.
 
@@ -38,6 +40,13 @@ Run the [comparison script](../scripts/compare-fatfs-capture.py) if the project'
 python3 scripts/compare-fatfs-capture.py --captures ../outputs --probe .build/debug/fatfs-copy-probe
 ```
 
+Add `--compare-ns58-plan` to run the integrated app planner as well. It receives only the 23-sector window and uses a fixed local time of 2025-01-01 00:00 for repeatable hashes; the app normally uses the current time. The replay confirmed both proposed buffers were **byte-for-byte identical** to the original planner on both input fills, including the last-access date. It also independently matched the captured Linux extents, allowing for the capture's own timestamps.
+
+| Order | Start LBA | Sectors × 4,096 | Bytes | SHA-256, both planners |
+| --- | ---: | ---: | ---: | --- |
+| Firmware + zero padding | 10 | 13 | 53,248 | `736d11cebe8dee76b3f52dbb3d44bac2b189ee8cc8c24951d322bc0ee9c84b17` |
+| FAT1, FAT2 and final root sector | 1 | 3 | 12,288 | `8691165d419423f71c82704349edb6a759cf5238cca08f1adacfd7e113126a65` |
+
 The script checks the raw capture hashes and reconstructs the comparison from the recorded traffic, not from the existing app's filesystem generator. The working input is **not** a newly acquired full dump. Eleven sectors were read in the Linux trace before the copy; a second FAT sector is inferred from the first. Other unknown sectors are filled once with zero and once with 0xA5. No unobserved baseline sector had to be read before overwrite by FatFs on either run. Every byte outside the captured change ranges was preserved.
 
 | What was compared | Result |
@@ -48,4 +57,4 @@ The script checks the raw capture hashes and reconstructs the comparison from th
 | Write requests | FatFs: one preliminary root write, 13 individual data writes, FAT1, FAT2, final root (17 writes). Captured Linux: one 13-sector data write and one 3-sector FAT/root write (2). Captured Windows: 7 firmware-copy writes including intermediate root and FAT writes. Linux's mount-time boot-sector write is not counted. |
 | Other FAT types | Imported the pinned ZIP into newly mtools-formatted FAT12, FAT16 and FAT32 images and independently read the BIN back from each. These are generic image tests, not additional controller validations. |
 
-**Next integration step:** keep the downloader and its digest/model checks. Let FatFs build the proposed file on a RAM copy backed by the inspected sectors, with missing reads rejected. Feed *final* data and metadata to the current NS58 transport in the two ranges it already accepts, checking their bounds and verifying the result against the current writer before any live trial. Do not blindly forward the 17 FatFs callbacks. Conversely, do not assume they would fail: no device saw them. Other models can use the same filesystem API when their mode, payload and device-side acceptance are independently established.
+**Validation boundary:** no controller has received this branch's FatFs buffers. The 17 intermediate library callbacks only touch RAM and are not forwarded to USB. The downloader, firmware digest/model checks, and controller-side completion checks are unchanged. Other models still require independent validation.

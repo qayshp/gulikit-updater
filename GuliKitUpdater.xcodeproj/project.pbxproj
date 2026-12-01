@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		E00000000000000000000023 /* FatImageLab in Frameworks */ = {isa = PBXBuildFile; productRef = E00000000000000000000021; };
 		D00000000000000000000016 /* FirmwareCatalogWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00000000000000000000013; };
 		D00000000000000000000023 /* FirmwareCatalog in Frameworks */ = {isa = PBXBuildFile; productRef = D00000000000000000000021; };
 		C00000000000000000000016 /* Flash Drive Repro App.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00000000000000000000013; };
@@ -49,6 +50,7 @@
 				A00000000000000000000024 /* USBTransport in Frameworks */,
 				A00000000000000000000026 /* FirmwareDownload in Frameworks */,
 				D00000000000000000000023 /* FirmwareCatalog in Frameworks */,
+				E00000000000000000000023 /* FatImageLab in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -120,6 +122,7 @@
 				A00000000000000000000022 /* USBTransport */,
 				A00000000000000000000025 /* FirmwareDownload */,
 				D00000000000000000000021 /* FirmwareCatalog */,
+				E00000000000000000000021 /* FatImageLab */,
 			);
 			productName = GuliKitUpdater;
 			productReference = A00000000000000000000010 /* GuliKit Updater.app */;
@@ -416,6 +419,10 @@
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
+		E00000000000000000000021 /* FatImageLab */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = FatImageLab;
+		};
 		D00000000000000000000021 /* FirmwareCatalog */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = FirmwareCatalog;

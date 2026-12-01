@@ -29,6 +29,14 @@ public enum FatImageCopy {
     /// offline comparison; all transfers remain bounded by the actual buffer.
     public static func copy(image: Data, sectorSize specified: Int? = nil, name: String, contents: Data,
                             onEvent: @escaping (Event) -> Void = { _ in }) throws -> Result {
+        try copy(image: image, sectorSize: specified, name: name, contents: contents,
+                 allowNS58PlanningWindow: false, onEvent: onEvent)
+    }
+
+    // Only the NS58 planner may admit its existing 23-sector read window.
+    // FatFs still cannot access any sector beyond the supplied bytes.
+    static func copy(image: Data, sectorSize specified: Int?, name: String, contents: Data,
+                     allowNS58PlanningWindow: Bool, onEvent: @escaping (Event) -> Void) throws -> Result {
         let b = Array(image.prefix(512))
         guard image.count <= maxImageSize, b.count == 512, b[510] == 0x55, b[511] == 0xaa else {
             throw NS58Error.invalid("Expected a saved FAT volume image with a boot record at byte zero")
@@ -41,7 +49,9 @@ public enum FatImageCopy {
         guard (small != 0) != (large != 0) else { throw NS58Error.invalid("Ambiguous or missing BPB sector count") }
         let declared = small == 0 ? large : small
         if declared > image.count / sector {
-            guard image.count == NS58Constants.reportedDeviceBytes, declared == 123,
+            let ns58Window = allowNS58PlanningWindow && image.count == NS58SavedImage.minimumPlanByteCount
+            guard image.count == NS58Constants.reportedDeviceBytes || ns58Window,
+                  declared == 123,
                   (try? NS58VersionProbe.inspect(image)) != nil else {
                 throw NS58Error.invalid("Truncated image or unrecognized capacity mismatch")
             }

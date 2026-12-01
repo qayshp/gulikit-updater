@@ -6,6 +6,8 @@ Example (from repository root, following swift build --product fatfs-copy-probe)
     python3 scripts/compare-fatfs-capture.py --captures ../outputs \
         --probe .build/debug/fatfs-copy-probe
 Use --references-only to check the captures without building the prototype.
+Use --compare-ns58-plan alongside --probe to also exercise the app's bounded,
+two-write FatFs planner against the handwritten NS58 planner and the captures.
 """
 from __future__ import annotations
 
@@ -20,6 +22,8 @@ from pathlib import Path
 
 
 SECTOR, MEDIA_SECTORS = 4096, 119
+APP_SECTORS = 23
+ROOT_LBA, SHORT_ENTRY = 3, 192
 NAME = "NS58_Elves2_V3.7.bin"
 WIN = ("firmware-capture-20260726-123147", "NS58-V3.7-firmware-copy.pcap",
        "0b95829876732d1051e99c47bc230601500e7f9daaf391d95dfea26a3794ae6f")
@@ -130,10 +134,15 @@ def summary(events):
     return " ".join(f"{lba}+{count}" for lba, count in events)
 
 
-def compare(probe, folder, known, host_writes, final, firmware, fill):
+def reconstructed_baseline(known, fill):
     seed = sectors(0, bytes([fill]) * (SECTOR * MEDIA_SECTORS))
     seed.update(known)
     seed[2] = seed[1]  # Reconstructed mirror, NOT a direct baseline read of LBA 2.
+    return seed
+
+
+def compare(probe, folder, known, host_writes, final, firmware, fill):
+    seed = reconstructed_baseline(known, fill)
     baseline = b"".join(seed[i] for i in range(MEDIA_SECTORS))
     source, output, binfile = folder/"baseline.img", folder/"result.img", folder/NAME
     source.write_bytes(baseline)
@@ -200,13 +209,97 @@ def compare(probe, folder, known, host_writes, final, firmware, fill):
     return writes, {l: actual[l] for l in touched}, [name for name, passed in checks.items() if not passed]
 
 
+def compare_ns58_plan(probe, folder, known, linux_writes, firmware, fill):
+    seed = reconstructed_baseline(known, fill)
+    baseline = b"".join(seed[i] for i in range(APP_SECTORS))
+    source, output, binfile = folder/"app-baseline.img", folder/"app-result.img", folder/NAME
+    source.write_bytes(baseline)
+    binfile.write_bytes(firmware)
+    command = [str(probe), "--compare-ns58-plan", "--image", str(source), "--firmware", str(binfile),
+               "--output", str(output)]
+    result = subprocess.run(command, check=True, capture_output=True, text=True, timeout=60)
+    require(source.read_bytes() == baseline and binfile.read_bytes() == firmware,
+            "Integrated probe modified an original input")
+    lines = result.stdout.splitlines()
+    require(lines.count("NS58 PLANS IDENTICAL") == 1, "Missing exact legacy-planner comparison")
+    records = []
+    for line in lines:
+        if line.startswith("NS58 WRITE "):
+            match = re.fullmatch(r"NS58 WRITE LBA=(\d+) blocks=(\d+) bytes=(\d+) SHA256=([0-9a-f]{64})", line)
+            require(match, f"Unrecognized NS58 write record: {line}")
+            lba, blocks, length, digest = match.groups()
+            records.append((int(lba), int(blocks), int(length), digest))
+    expected_extents = [(lba, len(buf)//SECTOR, len(buf)) for lba, buf in linux_writes]
+    require([r[:3] for r in records] == expected_extents, "App write order or extents differ from captured Linux")
+
+    updated = output.read_bytes()
+    require(len(updated) == len(baseline), "Expected just the app's 23-sector read window")
+    expected_image = bytearray(baseline)
+    for (lba, blocks, length, digest), (_, captured) in zip(records, linux_writes):
+        start = lba * SECTOR
+        actual = updated[start:start+length]
+        require(hashlib.sha256(actual).hexdigest() == digest, f"Reported digest does not match LBA {lba}")
+        # The real Linux write used its actual wall clock. Substitute only the
+        # pinned comparison clock's timestamp fields in the new short entry.
+        wanted = bytearray(captured)
+        if lba <= ROOT_LBA < lba + blocks:
+            root_entry = (ROOT_LBA - lba) * SECTOR + SHORT_ENTRY
+            date = ((2025 - 1980) << 9 | 1 << 5 | 1).to_bytes(2, "little")
+            wanted[root_entry+13:root_entry+20] = bytes(3) + date + date
+            wanted[root_entry+22:root_entry+26] = bytes(2) + date
+        require(actual == wanted, f"App write at LBA {lba} differs from the capture normalized to the test clock")
+        expected_image[start:start+length] = wanted
+    require(updated == expected_image, "Changes outside the two app write extents")
+
+    print(f"fill=0x{fill:02X}: integrated planner matches both legacy buffers byte-for-byte")
+    for lba, blocks, length, digest in records:
+        print(f"  WRITE LBA={lba} blocks={blocks} bytes={length} SHA256={digest}")
+    print("  Both ordered writes match captured Linux after timestamp alignment; "
+          "last-access date matches the app's test clock; no out-of-extent changes.")
+    return records
+
+
+def check_ns58_plan_rejections(probe, folder, known, firmware):
+    seed = reconstructed_baseline(known, 0)
+    baseline = b"".join(seed[i] for i in range(APP_SECTORS))
+    divergent = bytearray(baseline)
+    # A different but plausible FAT allocation. Keep the two FATs identical,
+    # and let FatFs pick cluster 4 where the original planner insists on 5.
+    for fat_lba in (1, 2):
+        offset = fat_lba * SECTOR + 6  # FAT12 packed entry for even cluster 4.
+        require(divergent[offset] | (divergent[offset+1] & 0x0f) != 0,
+                "Capture did not have occupied cluster 4")
+        divergent[offset] = 0
+        divergent[offset+1] &= 0xf0  # Preserve the neighboring cluster entry.
+
+    binfile = folder/NAME
+    binfile.write_bytes(firmware)
+    for case, image in (("truncated", baseline[:-SECTOR]), ("divergent-allocation", divergent)):
+        source, output = folder/f"{case}-baseline.img", folder/f"{case}-result.img"
+        source.write_bytes(image)
+        result = subprocess.run([str(probe), "--compare-ns58-plan", "--image", str(source),
+                                 "--firmware", str(binfile), "--output", str(output)],
+                                capture_output=True, text=True, timeout=60)
+        require(result.returncode != 0 and not output.exists() and
+                not any(line.startswith("NS58 WRITE ") or line == "NS58 PLANS IDENTICAL"
+                        for line in result.stdout.splitlines()),
+                f"Integrated probe did not reject {case} without proposing writes")
+        require(source.read_bytes() == image and binfile.read_bytes() == firmware,
+                f"Integrated probe modified an input while rejecting {case}")
+        print(f"Rejected {case} baseline before publishing a plan.")
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--captures", required=True, type=Path, help="local private outputs folder")
     group = p.add_mutually_exclusive_group(required=True)
     group.add_argument("--probe", type=Path, help="trusted built fatfs-copy-probe executable")
     group.add_argument("--references-only", action="store_true")
+    p.add_argument("--compare-ns58-plan", action="store_true",
+                   help="also run the integrated, two-write NS58 planner comparison")
     args = p.parse_args()
+    if args.compare_ns58_plan and not args.probe:
+        p.error("--compare-ns58-plan requires --probe")
     known, host_writes, final, firmware = references(args.captures)
     print(f"Real pre-copy READ sectors: {intervals(known)}; mirror inferred: 2; synthetic fill: "
           f"{intervals(set(range(MEDIA_SECTORS))-set(known)-{2})}")
@@ -224,6 +317,16 @@ def main():
         if not same:
             failures.add("two seed fills give different schedules or written bytes")
         require(not failures, "Comparison failed: " + "; ".join(sorted(failures)))
+        if args.compare_ns58_plan:
+            app_writes = []
+            for fill in (0, 0xA5):
+                with tempfile.TemporaryDirectory(prefix="ns58-app-planner-oracle-") as temp:
+                    app_writes.append(compare_ns58_plan(args.probe.resolve(), Path(temp), known,
+                                                         host_writes["Linux"], firmware, fill))
+            require(app_writes[0] == app_writes[1], "Integrated planner depends on unseen sector fill")
+            with tempfile.TemporaryDirectory(prefix="ns58-app-planner-negative-") as temp:
+                check_ns58_plan_rejections(args.probe.resolve(), Path(temp), known, firmware)
+            print("Integrated NS58 planner comparison passed for both fills. No USB commands issued.")
 
 
 if __name__ == "__main__":

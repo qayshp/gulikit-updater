@@ -6,10 +6,12 @@ import NS58Core
 
 private let usage = """
     fatfs-copy-probe --image saved.img (--firmware NS58.bin-or.zip | --download-supported)
-                     [--sector-size BYTES] [--output new.img]
+                     [--sector-size BYTES] [--output new.img] [--compare-ns58-plan]
     Image-only. Uses the existing verified NS58 V3.7 importer or pinned mirror.
     The FAT volume must start at byte zero. The input image is never overwritten.
     Omit --output to print the RAM-disk trace without saving a copy.
+    --compare-ns58-plan uses the app's exact 23-sector window and tests both
+    proposed USB buffers against the original planner; it never sends them.
     """
 
 private func posixError() -> POSIXError { POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
@@ -64,10 +66,11 @@ private func run() async throws {
     let args = Array(CommandLine.arguments.dropFirst())
     if args == ["--help"] { print(usage); return }
     var values = [String: String]()
-    var download = false, i = 0
+    var download = false, compare = false, i = 0
     while i < args.count {
         let key = args[i]; i += 1
         if key == "--download-supported", !download { download = true; continue }
+        if key == "--compare-ns58-plan", !compare { compare = true; continue }
         guard ["--image", "--firmware", "--sector-size", "--output"].contains(key),
               values[key] == nil, i < args.count, !args[i].hasPrefix("--") else { throw NS58Error.invalid(usage) }
         values[key] = args[i]; i += 1
@@ -83,10 +86,30 @@ private func run() async throws {
         print("Downloading pinned NS58 V3.7 ZIP from the existing TousLesDrivers mirror")
         firmware = try await SupportedFirmware.download()
     }
-    let result = try FatImageCopy.copy(image: image, sectorSize: sector, name: NS58Constants.firmwareName,
-                                       contents: firmware) { e in
+    func trace(_ e: FatImageCopy.Event) {
         print(e.operation == "SYNC" ? "SYNC" : "\(e.operation) LBA=\(e.lba) blocks=\(e.blocks)")
     }
+    if compare {
+        let blockSize = NS58Constants.bytesPerSector
+        guard sector == nil || sector == blockSize else { throw NS58Error.invalid("NS58 planner requires 4096-byte sectors") }
+        let window = Data(image.prefix(NS58SavedImage.minimumPlanByteCount))
+        // Use the prototype FatFs clock for a reproducible on-disk result.
+        // The app uses Date(); the compatibility step aligns all date fields.
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .current
+        guard let date = calendar.date(from: DateComponents(year: 2025, month: 1, day: 1)) else {
+            throw NS58Error.invalid("Cannot construct comparison date")
+        }
+        let plan = try NS58FatFsPlanner.makeUpdatePlan(baseline: window, firmware: firmware, timestamp: date, onEvent: trace)
+        if let path = values["--output"] { try saveNewImage(plan.updatedImage, to: URL(fileURLWithPath: path)) }
+        for write in plan.writes {
+            print("NS58 WRITE LBA=\(write.lba) blocks=\(write.bytes.count / blockSize) bytes=\(write.bytes.count) SHA256=\(NS58FAT12.sha256(write.bytes))")
+        }
+        print("NS58 PLANS IDENTICAL")
+        return
+    }
+    let result = try FatImageCopy.copy(image: image, sectorSize: sector, name: NS58Constants.firmwareName,
+                                       contents: firmware, onEvent: trace)
     if let path = values["--output"] { try saveNewImage(result.bytes, to: URL(fileURLWithPath: path)) }
     print("Volume label: \(result.volumeLabel)")
     print("Verified after FatFs remount: \(firmware.count) bytes; SHA-256 \(NS58FAT12.sha256(firmware))")

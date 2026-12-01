@@ -10,6 +10,7 @@ let package = Package(
         .library(name: "FirmwareDownload", targets: ["FirmwareDownload"]),
         .library(name: "FirmwareCatalog", targets: ["FirmwareCatalog"]),
         .library(name: "AccessoryReproCore", targets: ["AccessoryReproCore"]),
+        .library(name: "FatImageLab", targets: ["FatImageLab"]),
         .executable(name: "GuliKitUpdater", targets: ["GuliKitUpdater"]),
         .executable(name: "gulikit", targets: ["GuliKitCLI"]),
         .executable(name: "fatfs-copy-probe", targets: ["FatFsCopyProbe"]),
@@ -19,11 +20,11 @@ let package = Package(
     ],
     targets: [
         .target(name: "NS58Core"),
-        // These targets are image-only; the shipping GUI/CLI do not link FatFs.
+        // FatFs only touches RAM. The app owns the separately gated USB transport.
         .target(name: "CFatFsPrototype", publicHeadersPath: "include"),
         .target(name: "FatImageLab", dependencies: ["CFatFsPrototype", "NS58Core"]),
         .executableTarget(name: "FatFsCopyProbe", dependencies: ["FatImageLab", "FirmwareDownload", "NS58Core"]),
-        .testTarget(name: "FatImageLabTests", dependencies: ["FatImageLab"]),
+        .testTarget(name: "FatImageLabTests", dependencies: ["FatImageLab", "NS58Core"]),
         .target(name: "AccessoryReproCore"),
         .target(name: "FirmwareCatalog"),
         .target(name: "FirmwareDownload", dependencies: [
@@ -32,7 +33,7 @@ let package = Package(
         .target(name: "USBTransport", publicHeadersPath: "include", cSettings: [.unsafeFlags(["-fobjc-arc"])], linkerSettings: [
             .linkedFramework("Foundation"), .linkedFramework("IOKit"), .linkedFramework("IOUSBHost"),
         ]),
-        .executableTarget(name: "GuliKitUpdater", dependencies: ["NS58Core", "USBTransport", "FirmwareDownload", "FirmwareCatalog"],
+        .executableTarget(name: "GuliKitUpdater", dependencies: ["NS58Core", "USBTransport", "FirmwareDownload", "FirmwareCatalog", "FatImageLab"],
             linkerSettings: [.linkedFramework("AccessoryAccess"), .linkedFramework("AppKit")]),
         .executableTarget(name: "GuliKitCLI", dependencies: ["NS58Core", "FirmwareDownload", "FirmwareCatalog"]),
         .testTarget(name: "FirmwareDownloadTests", dependencies: ["FirmwareDownload", "NS58Core"]),
