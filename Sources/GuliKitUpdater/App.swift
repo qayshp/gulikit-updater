@@ -10,8 +10,9 @@ import OSLog
 import Darwin
 import UniformTypeIdentifiers
 
-private let logger = Logger(subsystem: "com.qayshp.GuliKitUpdater", category: "updater")
-private let accessoryLogger = Logger(subsystem: "com.qayshp.GuliKitUpdater", category: "accessory-events")
+private let logSubsystem = "net.qays.ControllerFirmwareUtility"
+private let logger = Logger(subsystem: logSubsystem, category: "updater")
+private let accessoryLogger = Logger(subsystem: logSubsystem, category: "accessory-events")
 
 /// One verified, in-memory payload. The original ZIP/BIN is not reopened at
 /// install time, and the app does not need persistent access to that file.

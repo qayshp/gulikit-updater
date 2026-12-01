@@ -6,7 +6,7 @@
 static void GUTrace(NSString *message) {
     static os_log_t log;
     static dispatch_once_t once;
-    dispatch_once(&once, ^{ log = os_log_create("com.qayshp.GuliKitUpdater", "usb-inspection"); });
+    dispatch_once(&once, ^{ log = os_log_create("net.qays.ControllerFirmwareUtility", "usb-inspection"); });
     os_log_with_type(log, OS_LOG_TYPE_DEFAULT, "%{public}s", message.UTF8String);
 }
 

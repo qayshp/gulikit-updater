@@ -46,7 +46,7 @@ def signing(app):
     details = subprocess.run(["/usr/bin/codesign", "--display", "--verbose=2", str(app)],
                              check=True, capture_output=True, text=True, timeout=15).stderr.splitlines()
     team = next((line.partition("=")[2] for line in details if line.startswith("TeamIdentifier=")), "")
-    require("Identifier=com.qayshp.GuliKitUpdater" in details and team not in ("", "not set") and
+    require("Identifier=net.qays.ControllerFirmwareUtility" in details and team not in ("", "not set") and
             any(line.startswith("Authority=Apple Development:") for line in details),
             "Expected the project’s Apple Development-signed app")
     return binary, team

@@ -98,3 +98,33 @@ This validates application-side sequencing with a signed build, **not** the
 GUI/claim flow, USB Mass Storage wire behavior, real controller acknowledgment,
 power-off, or post-restart verification. The original capture comparison and
 Swift tests remain separate checks.
+
+## Internal TestFlight signing preflight
+
+The native app uses bundle ID `net.qays.ControllerFirmwareUtility`.
+The display name and repro target identifiers are separate from it.
+An Apple Development profile for an earlier bundle ID does not authorize
+Claim USB Accessory on this app under distribution signing.
+
+Build a Release archive, then export a **local-only** internal TestFlight
+package with [TestFlightInternalExport.plist](../Config/TestFlightInternalExport.plist):
+
+```sh
+build_path="${HOME}/Library/Caches/GuliKitUpdater"
+xcodebuild -project GuliKitUpdater.xcodeproj -scheme NativeUpdater \
+  -configuration Release -destination 'generic/platform=macOS' \
+  -archivePath "$build_path/ControllerFirmwareUtility.xcarchive" archive
+xcodebuild -exportArchive \
+  -archivePath "$build_path/ControllerFirmwareUtility.xcarchive" \
+  -exportPath "$build_path/ControllerFirmwareUtility-Internal" \
+  -exportOptionsPlist Config/TestFlightInternalExport.plist
+```
+
+These commands do not request automatic provisioning changes. The export
+options use `destination=export`, not `upload`. Before any upload, verify
+the exported app's strict signature and distribution identity, match its
+application identifier and team to its embedded distribution profile, and
+confirm `com.apple.developer.accessory-access.usb = true` in **both** the
+signed app and that profile. App Sandbox and standard USB access must remain
+enabled, and the Debug IOKit exception must be absent. An unsigned or
+development-signed archive does not pass that check.
