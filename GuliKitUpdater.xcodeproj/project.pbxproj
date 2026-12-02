@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		F00000000000000000000004 /* UpdaterWindowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00000000000000000000003 /* UpdaterWindowView.swift */; };
 		F00000000000000000000002 /* AppIcon.icns in Resources */ = {isa = PBXBuildFile; fileRef = F00000000000000000000001 /* AppIcon.icns */; };
 		E00000000000000000000002 /* NS58VirtualDiagnostics.swift in Sources */ = {isa = PBXBuildFile; fileRef = E00000000000000000000001; };
 		E00000000000000000000023 /* FatImageLab in Frameworks */ = {isa = PBXBuildFile; productRef = E00000000000000000000021; };
@@ -23,6 +24,7 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		F00000000000000000000003 /* UpdaterWindowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/GuliKitUpdater/UpdaterWindowView.swift; sourceTree = SOURCE_ROOT; };
 		F00000000000000000000001 /* AppIcon.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; path = Config/AppIcon.icns; sourceTree = SOURCE_ROOT; };
 		E00000000000000000000001 /* NS58VirtualDiagnostics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/GuliKitUpdater/NS58VirtualDiagnostics.swift; sourceTree = SOURCE_ROOT; };
 		D00000000000000000000013 /* FirmwareCatalogWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/GuliKitUpdater/FirmwareCatalogWindow.swift; sourceTree = SOURCE_ROOT; };
@@ -68,6 +70,7 @@
 				E00000000000000000000001 /* NS58VirtualDiagnostics.swift */,
 				D00000000000000000000013 /* FirmwareCatalogWindow.swift */,
 				F00000000000000000000001 /* AppIcon.icns */,
+				F00000000000000000000003 /* UpdaterWindowView.swift */,
 				B00000000000000000000013 /* AccessoryAccessRepro App.swift */,
 				A00000000000000000000005 /* Products */,
 			);
@@ -239,6 +242,7 @@
 				A00000000000000000000016 /* Sources/GuliKitUpdater/App.swift in Sources */,
 				E00000000000000000000002 /* NS58VirtualDiagnostics.swift in Sources */,
 				D00000000000000000000016 /* FirmwareCatalogWindow.swift in Sources */,
+				F00000000000000000000004 /* UpdaterWindowView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

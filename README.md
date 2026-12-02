@@ -208,30 +208,36 @@ preparing it does not start a Claim/Close/Reopen cycle.
 
 ## Hardware experiment
 
+The app currently checks releases for several models, but **only reinstalls
+firmware 3.7 on an Elves 2 (NS58) that matches the tested USB and storage
+profile**. It does not upgrade older firmware. If your controller already
+reports 3.7 and works normally, leave it as is.
+
 1. Start the signed app. With the controller off, connect a USB data cable,
    hold Setting (gear), then press Home.
 2. In the macOS USB accessory menu, attach the controller to **GuliKit Updater**.
-3. Click **Connect & Inspect**. macOS grants exclusive ownership; the app
-   configures the USB interface and reads capacity and the FAT12 baseline.
-   A passing result shows **USB CLAIM + BOT READ PASS** and the firmware label.
+3. Click **Inspect Controller**. macOS grants exclusive ownership; the app
+   reads the firmware version the controller reports. The full USB and storage
+   details are in **Diagnostics…**, not in the update checklist.
    Inspection does not send storage-write commands, but it does reconfigure
    USB and can temporarily remove the mounted volume from Finder. A failed
-   inspection keeps Install disabled and leaves its error visible.
-4. Open **Firmware Versions & Official Downloads…**, choose the NS58 official
-   firmware page, and download V3.7 in the browser. Click **Import ZIP or BIN…**
+   inspection keeps **Reinstall 3.7…** unavailable.
+4. Click **Open GuliKit Download** and download V3.7 in the browser. Click
+   **Import Firmware…**
    and select the package or the extracted `NS58_Elves2_V3.7.bin`.
    The app verifies and holds only the pinned BIN bytes in memory. Importing
    does not perform a USB operation.
 5. Check the controller's physical model label and tick the **NS58 / Elves 2**
    confirmation. The checkbox is cleared on attachment/session changes; a
-   matching USB/FAT profile alone is not a model guarantee. Click **Install
-   V3.7**, review the confirmation, and select **Install Once**.
+   matching USB/FAT profile alone is not a model guarantee. Click
+   **Reinstall 3.7…**, review the confirmation, and select **Reinstall Once**.
    The app sends the padded firmware in one WRITE(10) transaction and the FAT
    metadata in a second. It validates the BOT status of each transfer.
-6. The app watches the USB registry for up to 60 seconds. An accessory detach
-   notification alone does not prove physical disappearance. Confirm that the
-   controller powers itself off automatically. Restart it normally, then
-   re-enter update mode to inspect the version again.
+6. Leave the controller connected and the Mac awake while the app waits for
+   the controller to disconnect on its own (up to 60 seconds). If it powers
+   itself off, start it normally once, then return to update mode and inspect.
+   If the result is unconfirmed, don't retry in the same session. Start with
+   **Diagnostics… → Copy Support Summary** if you need help.
 
 No automatic retry or USB device/port reset is performed. Any attempted firmware transfer consumes
 the current USB session; reconnect in update mode for another attempt. A
@@ -241,8 +247,8 @@ observation together.
 
 ### Explicit non-flashing transport-reset diagnostic
 
-**Reset Transport & Inspect…** is separate from normal Connect & Inspect and
-Install. After its confirmation it attempts one standard Bulk-Only Transport
+**Diagnostics… → Reset USB Transport Once…** is separate from ordinary
+inspection and installation. After its confirmation it attempts one standard Bulk-Only Transport
 class reset, clears the bulk IN halt, then clears the bulk OUT halt, before the
 first inspection command. This changes transport state but sends no firmware
 or filesystem writes; it is not a USB port/device reset.
@@ -303,7 +309,7 @@ NS58_TEST_LINUX_ROOT=/path/to/linux-root-final.bin swift test
 
 ### Official release information
 
-**Firmware Versions & Official Downloads…** opens an advisory catalog for 11
+**Firmware Library…** opens an advisory catalog for 11
 models: Elves 2, Elves 2 Pro, KK3 Max, KK3 Pro, ES, ES Pro, ES Max, TT Pro,
 TT Max, standard KK3, and KK2T. It looks for matching model and component
 articles on the first page of GuliKit's official download list, checks the bodies,
@@ -325,11 +331,11 @@ original strict V3.7 baseline must still pass before any installation.
 Selecting another catalog model does not identify or claim a USB controller,
 and does not add installation support for it.
 
-Use **Open Official Firmware Page** to download in the normal browser, including
-any CAPTCHA. Use **Import ZIP or BIN…** for the known NS58 V3.7 payload. A
+Use **Open GuliKit Download Page** to download in the normal browser, including
+any CAPTCHA. Use **Import Firmware…** for the known NS58 V3.7 payload. A
 repacked ZIP is acceptable only if its single matching BIN still passes
 size, CRC, and the existing SHA-256 pin. The optional third-party action is labeled
-**Mirror V3.7 (optional)**; announcement checks never download firmware or
+**Get Verified Mirror Copy** in Diagnostics; announcement checks never download firmware or
 change the pinned firmware hashes.
 
 The CLI `gulikit releases [--refresh] [--json]` and explicit maintainer script
