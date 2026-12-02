@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		F00000000000000000000002 /* AppIcon.icns in Resources */ = {isa = PBXBuildFile; fileRef = F00000000000000000000001 /* AppIcon.icns */; };
 		E00000000000000000000002 /* NS58VirtualDiagnostics.swift in Sources */ = {isa = PBXBuildFile; fileRef = E00000000000000000000001; };
 		E00000000000000000000023 /* FatImageLab in Frameworks */ = {isa = PBXBuildFile; productRef = E00000000000000000000021; };
 		D00000000000000000000016 /* FirmwareCatalogWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00000000000000000000013; };
@@ -22,6 +23,7 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		F00000000000000000000001 /* AppIcon.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; path = Config/AppIcon.icns; sourceTree = SOURCE_ROOT; };
 		E00000000000000000000001 /* NS58VirtualDiagnostics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/GuliKitUpdater/NS58VirtualDiagnostics.swift; sourceTree = SOURCE_ROOT; };
 		D00000000000000000000013 /* FirmwareCatalogWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/GuliKitUpdater/FirmwareCatalogWindow.swift; sourceTree = SOURCE_ROOT; };
 		C00000000000000000000010 /* USB Flash Drive Repro.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "USB Flash Drive Repro.app"; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -65,6 +67,7 @@
 				A00000000000000000000013 /* Sources/GuliKitUpdater/App.swift */,
 				E00000000000000000000001 /* NS58VirtualDiagnostics.swift */,
 				D00000000000000000000013 /* FirmwareCatalogWindow.swift */,
+				F00000000000000000000001 /* AppIcon.icns */,
 				B00000000000000000000013 /* AccessoryAccessRepro App.swift */,
 				A00000000000000000000005 /* Products */,
 			);
@@ -210,6 +213,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				F00000000000000000000002 /* AppIcon.icns in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -343,7 +347,7 @@
 				CODE_SIGN_ENTITLEMENTS = "Config/GuliKitUpdater-Debug.entitlements";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEVELOPMENT_TEAM = QV8ZH37356;
 				ENABLE_APP_SANDBOX = YES;
 				GENERATE_INFOPLIST_FILE = NO;
@@ -365,7 +369,7 @@
 				CODE_SIGN_ENTITLEMENTS = Config/GuliKitUpdater.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEVELOPMENT_TEAM = QV8ZH37356;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
