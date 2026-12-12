@@ -1,5 +1,9 @@
 # NS58 native macOS reinstall validation — November 15, 2026
 
+**Historical baseline: handwritten planner, before FatFs.** Compare the
+[December FatFs trial](hardware-validation-2026-12-05.md) separately. The
+observed shutdown and normal restart below belong to this November run.
+
 ## Scope
 
 One explicitly approved reinstall of the pinned NS58 V3.7 firmware, using the

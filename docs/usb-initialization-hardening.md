@@ -1,8 +1,10 @@
 # USB initialization and inspection hardening
 
-This work is non-flashing. It does not repeat the successful V3.7 reinstall or
-change its two firmware/metadata commands, payload lengths, LBA ordering, status
-validation, or no-retry policy.
+This is a chronological investigation, not a list of tests still to run.
+“Next” and “not yet” below refer to the point in that experiment. The
+November hardening tests did not repeat the [original reinstall](hardware-validation-2026-11-15.md).
+For the later FatFs test and the remaining open questions, see the
+[December record](hardware-validation-2026-12-05.md) and [current plan](usb-inspection-plan.md).
 
 ## Lifecycle corrections
 
@@ -374,8 +376,8 @@ Ordinary same-instance reclaim after Release is deliberately disabled in the
 main workflow until reliable. The separate
 [AA-only reproduction](accessoryaccess-close-reopen-repro.md) retains explicit,
 one-shot Claim/Close/Reopen actions without transport setup or storage commands.
-It isolates that lifecycle from firmware and from interface/BOT behavior; it
-has been built offline but not launched or hardware-tested in this change.
+It isolates that lifecycle from firmware and from interface/BOT behavior.
+This implementation step was offline; the subsequent hardware results follow.
 
 Additional main-app guards reject inspect while already claimed, local file
 selection while busy, multiple-candidate installation, and reset confirmation
@@ -408,3 +410,19 @@ narrows the minimal trigger to the AA lifecycle in this environment, but does
 not itself identify a framework bug or establish repeatability. The
 [full result](accessoryaccess-repro-result-2026-11-15.md) preserves the local-time
 timeline, cleanup-after-disconnect distinction, and remaining uncertainties.
+
+## Later controls and December follow-up
+
+On November 16 the [automated and manual close-only runs](accessoryaccess-close-only-result-2026-11-16.md)
+both lost logical ownership about 4 ms after Reopen returned. The physical
+entry remained present. Neither UI automation nor explicit destruction of
+the old wrapper is required to reproduce that sequence. A [separate spare-drive
+control](usb-flash-drive-repro.md) is prepared, not run.
+
+On December 5, with a fresh Mac-first handoff, ordinary Debug inspection
+passed **without** the explicit reset. The device was already configured.
+This shows the reset is not always necessary, not that the handoff always
+works. Distinguish configuration failure, interface creation failure, transport
+timeout, and loss of ownership; a single “USB failed” count hides all four.
+The [December timeline](hardware-validation-2026-12-05.md) also distinguishes
+an idle disappearance from a disappearance after both firmware writes.

@@ -4,43 +4,40 @@ Experimental native updater for the GuliKit Elves 2 **NS58**, using macOS 27's
 AccessoryAccess framework to claim the USB device and IOUSBHost to send the
 firmware through USB mass storage Bulk-Only Transport.
 
-The initial target is the known NS58 V3.7 firmware. Firmware is supplied at
-runtime and verified against its known SHA-256. No GuliKit firmware is included
-in this repository. NS59 / Elves 2 Pro is not supported.
+**Scope: reinstall 3.7 on the tested NS58 profile only.** The app checks
+official release information for 11 models, but does not upgrade an older
+controller or install on NS59 / Elves 2 Pro. It verifies the runtime firmware
+against its pinned SHA-256. Firmware is not included. If your controller is
+already on 3.7 and works normally, you do not need to reinstall it.
+
+**[Start here: maintainer handoff](docs/maintainer-handoff.md)** ·
+[December hardware results](docs/hardware-validation-2026-12-05.md) ·
+[Next read-only test](docs/usb-inspection-plan.md)
 
 ## Status
 
-Build and offline tests pass on macOS 27.2.1 / Xcode 27.2 / Swift 6.4.2. The
-signed sandboxed app launches, its provisioning profile authorizes Claim USB
-Accessory, and AccessoryAccess successfully registers the NS58 listener.
-Downloading and verifying V3.7 inside the sandbox has also passed.
+This is the **pre-FatFs implementation on `main`**. For the updated UI,
+TestFlight source and FatFs work, use
+[`prototype/fatfs-image-copy`](https://github.com/qayshp/gulikit-updater/tree/prototype/fatfs-image-copy).
+The handoff and hardware records cover both branches.
 
-**One native macOS V3.7 reinstall triggered the controller's normal update
-completion behavior on the validated NS58.** On November 15, 2026, both firmware
-and metadata WRITE(10) commands completed with matching, successful BOT status
-and zero residue. The USB device disappeared about 2.6 seconds later, before
-the app released its claim, and the user confirmed automatic physical power-off.
-No automatic retry or second install occurred.
+- **November 15 — handwritten planner:** the [signed Debug run](docs/hardware-validation-2026-11-15.md)
+  completed both USB writes. The owner observed automatic power-off. After a
+  failed first inspection, a normal start and fresh update-mode session
+  returned the clean `GuliKit 3.7` baseline.
+- **December 5 — FatFs prototype:** [local Debug](docs/hardware-validation-2026-12-05.md)
+  matched the old planner byte for byte, received both acknowledgements and
+  observed USB disappearance ~2.46 seconds later. A subsequent read timed out;
+  a fresh attachment passed. Both runs were same-version reinstalls, not proof
+  of a version upgrade or byte-for-byte internal flash readback.
+- **Distribution is unresolved:** local Release claimed the controller on
+  three attachments but failed to open the storage interface every time.
+  TestFlight build 3's signature includes Claim USB Accessory. A successful
+  inspection through TestFlight has not been demonstrated.
 
-Before installing, inspection passed with capacity 119 × 4096 bytes and the
-validated FAT12 baseline labeled `GuliKit 3.7`. The first post-restart inspection
-failed on the READ CAPACITY data stage with `0xe00002e8` (data overrun). After
-a normal start, power-off, and fresh update-mode session, read-only inspection
-passed again with the expected capacity, clean FAT12 baseline, and `GuliKit 3.7`
-label. No second install was performed. A same-version reinstall does not
-independently establish that every flash page was rewritten. See the
-[hardware validation record](docs/hardware-validation-2026-11-15.md).
-
-The user later reported another successful manual reinstall after rear-OFF
-recovery from repeated button use. That additional install was not instrumented
-by the agent; it is recorded separately in the initialization investigation.
-
-This result uses a Debug-only, class-scoped sandbox exception. The original
-permissions failed to create IOUSBHostInterface (`0xe00002c9`); interface
-creation works with the exception. An earlier existing session timed out on
-its first command, while a fresh physical update-mode session passed. Inspection
-and initialization still need reliability work; this is not a production-ready
-or broadly compatible updater.
+Build and offline tests have passed on macOS 27.2.1 / Xcode 27.2 / Swift 6.4.2.
+Development signing, listener registration, downloading and verifying the
+pinned V3.7 firmware have also been exercised.
 
 Claim USB Accessory requires an authorizing provisioning profile. A development
 certificate alone and ad-hoc signing are insufficient. Automatic provisioning
@@ -90,10 +87,10 @@ swift build
 scripts/build-app.sh --unsigned
 ```
 
-No root access is used by the new app. The app requests the captured updater
-USB fingerprint (`33fa:ff02`), not a proven model-unique identity. This first experiment also requires serial
-`115411`, the previously validated controller, and a clean `GuliKit 3.7` FAT12
-baseline. Serial uniqueness is not established. Other units/versions remain future work.
+No root access is used by the app. Inspection requires the captured updater
+USB fingerprint (`33fa:ff02`) and serial profile `115411`; neither proves
+model or unit identity. An older label may be readable, but installation
+requires a clean `GuliKit 3.7` FAT12 baseline. Other units remain unverified.
 Installation additionally requires physical-label confirmation that the
 controller is **NS58 / Elves 2**, not NS59 / Elves 2 Pro. See
 [model identification and limits](docs/model-identification.md).
@@ -108,12 +105,11 @@ vendor/product pair; the AccessoryAccess matching and application identity
 checks still restrict this app's connection path to the validated NS58.
 Release builds retain `Config/GuliKitUpdater.entitlements` without the exception.
 
-On the tested macOS build the ordinary USB sandbox entitlement permits legacy
-USB user clients but not this IOUSBHost framework client. Adding the exception
-changed the observed failure from interface creation to a later bulk-transfer
-timeout; a fresh physical update-mode session subsequently passed inspection.
-This is a local diagnostic result, not proof of a complete updater or App Store
-approval.
+The standard USB rule on the tested Mac lists legacy USB clients, not this
+IOUSBHost class. That makes the exception a plausible explanation for the
+interface-open difference, not a controlled proof. Debug also hit configuration,
+ownership and transfer failures. See the [matched comparison plan](docs/usb-inspection-plan.md)
+before changing release permissions.
 
 ### Initialization reliability work
 
@@ -128,12 +124,12 @@ for the changes, offline checks, hardware evidence, and remaining hypotheses.
 
 ### Recovery and action guards
 
-After a USB failure, unexpected ownership loss, Release, or installation
+After a USB failure, unexpected ownership loss, manual release, or installation
 attempt, the affected physical USB registry instance cannot be inspected/reset
 or installed again. A same-ID logical reconnect does not clear the gate. The
 main app asks for rear **OFF**, then **Setting + Home**, native Mac volume
 initialization, and reattachment of a new USB instance. The cable can remain
-connected. Release deliberately requires a fresh session because ordinary
+connected. Releasing the controller requires a fresh session because ordinary
 same-instance reclaim is still unreliable; the separate repro below preserves
 that sequence for controlled diagnostics.
 
@@ -185,12 +181,10 @@ the extra cleanup contributes to the ownership loss; it does not assume the
 cause is an Apple framework bug. See the reproduction guide for its bounded,
 non-flashing test and inconclusive-result conditions.
 
-That close-only control was hardware-tested once on November 16 and still
-lost ownership shortly after successful Reopen, despite confirmed old-wrapper
-weak-reference clearance about six seconds beforehand. The extra explicit
-`destroy()` is therefore not required for this symptom. It remains a suspected
-lifecycle/platform interaction, not a confirmed Apple defect. See the
-[close-only result](docs/accessoryaccess-close-only-result-2026-11-16.md).
+Both the automated and the manual November 16 [close-only runs](docs/accessoryaccess-close-only-result-2026-11-16.md)
+lost ownership about 4 ms after Reopen returned successfully, with the physical
+USB entry still present. Neither automation nor an extra explicit `destroy()`
+was necessary. The cause is still open.
 
 A separate **FlashDriveRepro** scheme now builds **USB Flash Drive Repro** for
 an ordinary spare BOT USB flash drive. It keeps the same non-flashing,
@@ -202,36 +196,39 @@ preparing it does not start a Claim/Close/Reopen cycle.
 
 ## Hardware experiment
 
-1. Start the signed app. With the controller off, connect a USB data cable,
-   hold Setting (gear), then press Home.
-2. In the macOS USB accessory menu, attach the controller to **GuliKit Updater**.
-3. Click **Connect & Inspect**. macOS grants exclusive ownership; the app
-   configures the USB interface and reads capacity and the FAT12 baseline.
-   A passing result shows **USB CLAIM + BOT READ PASS** and the firmware label.
-   Inspection does not send storage-write commands, but it does reconfigure
-   USB and can temporarily remove the mounted volume from Finder. A failed
-   inspection keeps Install disabled and leaves its error visible.
-4. Open **Firmware Versions & Official Downloads…**, choose the NS58 official
-   firmware page, and download V3.7 in the browser. Click **Import ZIP or BIN…**
-   and select the package or the extracted `NS58_Elves2_V3.7.bin`.
-   The app verifies and holds only the pinned BIN bytes in memory. Importing
-   does not perform a USB operation.
-5. Check the controller's physical model label and tick the **NS58 / Elves 2**
-   confirmation. The checkbox is cleared on attachment/session changes; a
-   matching USB/FAT profile alone is not a model guarantee. Click **Install
-   V3.7**, review the confirmation, and select **Install Once**.
-   The app sends the padded firmware in one WRITE(10) transaction and the FAT
-   metadata in a second. It validates the BOT status of each transfer.
-6. The app watches the USB registry for up to 60 seconds. An accessory detach
-   notification alone does not prove physical disappearance. Confirm that the
-   controller powers itself off automatically. Restart it normally, then
-   re-enter update mode to inspect the version again.
+For diagnosis, follow the [read-only test plan](docs/usb-inspection-plan.md).
+**Stop after inspection.** The separate reinstall instructions below are
+only for an intentional, authorized same-version experiment.
 
-No automatic retry or USB device/port reset is performed. Any attempted firmware transfer consumes
-the current USB session; reconnect in update mode for another attempt. A
-matching label after a same-version reinstall cannot independently prove that
-flash pages changed. Preserve the transfer result and physical power-off
-observation together.
+1. Open the signed app with the Mac awake and unlocked. Connect the controller
+   by USB data cable. Press rear **OFF**, hold **Setting** (gear), press
+   **Home**, then release Setting.
+2. For the Mac-first handoff, choose **Gulikit → Use with this Mac** first
+   and wait for the updater drive (often **NO NAME**). Do not copy anything.
+   Then select **Gulikit → Use with GuliKit Updater** in the macOS USB menu.
+3. Click **Connect & Inspect** once. This claims the device, may configure
+   USB, and reads the capacity and FAT root label without issuing storage
+   writes. The drive can disappear from Finder during the claim. Stop on any
+   error. A readable version alone does not make installation safe.
+
+### Reinstall on the validated profile only
+
+1. Open **Firmware Versions & Official Downloads…**, choose the NS58 page and
+   download V3.7 in the browser. Click **Import ZIP or BIN…** and select the
+   package or the extracted `NS58_Elves2_V3.7.bin`. Import checks the file
+   without touching the controller.
+2. Check the physical **NS58 / Elves 2** label and confirm it in the app.
+   Only after a strict baseline match and file verification, click **Install
+   V3.7**, review the confirmation and select **Install Once**.
+3. Keep the Mac awake and the controller connected. The app validates two
+   USB writes and waits up to 60 seconds for the original USB entry to disappear.
+   An app detach alone is not confirmation. Record whether the controller
+   powers itself off. If it does, start it normally once, check game input,
+   then return to update mode for a fresh inspection.
+
+There is no automatic retry. Each attempted transfer consumes that session.
+If completion is uncertain, preserve the diagnostics and stop; do not repeat
+the install just to check it.
 
 ### Explicit non-flashing transport-reset diagnostic
 
@@ -368,28 +365,15 @@ NS58_TEST_ARCHIVE=/path/to/NS58_Elves2_V3.7.zip swift test
 The CLI and the signed sandboxed app both completed a real HTTPS download and
 verified the resulting BIN. The app displayed `NS58 V3.7 downloaded and verified.`
 
-## App Store direction
+## Distribution status
 
-The initial target enables App Sandbox, USB access, and user-selected read-only
-file access. No driver installation or privileged helper is involved.
-Development provisioning, listener registration, and downloading inside the
-sandbox are verified. Debug interface creation, capacity reads, and FAT12
-baseline inspection passed on a fresh device session with the narrow temporary
-exception described above. One live native firmware transaction then completed
-with the expected physical power-off. Post-restart inspection reliability and
-App Review acceptance remain unresolved; Release access without the exception
-is not established.
-
-Apple documents the temporary-exception mechanism, but requires justification
-and a corresponding reported-issue number when requesting an exception for App
-Store submission. The experiment does not establish review acceptance, and the
-Release configuration deliberately does not include it. See
-[Apple's temporary-exception entitlement reference](https://developer.apple.com/library/archive/documentation/Miscellaneous/Reference/EntitlementKeyReference/Chapters/AppSandboxTemporaryExceptionEntitlements.html).
-
-Next priorities are reliable initialization and post-restart inspection on the
-known NS58, followed by resolving the sandbox exception's distribution path.
-Optional follow-up features include additional controller profiles and comparing
-installed/available versions.
+There is no installed driver or privileged helper. The sandboxed Debug app
+has a class-specific exception that the ordinary Release build omits.
+Internal TestFlight processing, actual USB access and App Review are three
+different checks. No exception-bearing distribution build has been validated.
+See [build identities and results](docs/hardware-validation-2026-12-05.md)
+and [distribution options](docs/usb-inspection-plan.md#distribution-options)
+for the evidence and remaining decisions.
 
 ## Provenance
 

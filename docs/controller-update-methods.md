@@ -4,8 +4,11 @@ GuliKit's official instructions, reviewed November 21, 2026, document a drive-co
 update for several models. This is a good reason to investigate a shared
 transport, not to assume identical bootloaders. **Official release lookups and
 download links do not enable connected-device inspection or installation.** The
-only native write path remains the [tested Elves 2 NS58 V3.7
-profile](hardware-validation-2026-11-15.md).
+only native write path remains the tested Elves 2 NS58 **3.7 → 3.7** profile.
+See the [November handwritten plan](hardware-validation-2026-11-15.md) and
+[December FatFs result](hardware-validation-2026-12-05.md). Both used the
+same two-write sequence. FAT library support for more layouts does not
+establish another controller's expected USB transaction.
 
 ## What GuliKit documents
 
@@ -58,7 +61,13 @@ and confirm the reported version and normal operation after restart before
 enabling it in the app. A successful reference update or a matching
 read-only layout by itself is not native write validation.
 
-## What is worth testing next
+## What is worth testing next for other models
+
+This is separate from the [priority NS58 inspection comparison](usb-inspection-plan.md).
+There is no validated second unit or new write profile. For the base ES,
+the [snapshot guide](es-updater-snapshot-request.md) accepts measurements
+alone or an optional verified 64 KiB prefix. That prefix is useful for
+geometry and directory comparison, not a complete disk or a write trace.
 
 **Start with the ES family.** Its button sequence, drive-based copy, and
 documented version display make it the closest match to NS58. **KK2T main** is
