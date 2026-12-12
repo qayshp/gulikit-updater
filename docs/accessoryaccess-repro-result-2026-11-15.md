@@ -1,5 +1,10 @@
 # AA-only close/reopen reproduced delayed ownership loss
 
+This original variant explicitly destroyed the device after close. The
+[November 16 controls](accessoryaccess-close-only-result-2026-11-16.md)
+reproduced the delayed disconnect without that call, including a manual run.
+These are ownership tests, not tests of the updater's storage interface.
+
 ## Scope and environment
 
 The user authorized one non-flashing **Claim → Close → Reopen** test, reported

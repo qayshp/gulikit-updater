@@ -2,7 +2,9 @@
 
 Prepared November 16, 2026. **Implementation and offline verification only; no
 flash drive has been claimed or tested by this change.** No Apple feedback was
-created or submitted.
+created or submitted. As of the [December handoff](maintainer-handoff.md),
+there is still no recorded spare-drive run. This control tests logical
+ownership loss, not interface creation, firmware transfer or TestFlight.
 
 The separate `FlashDriveRepro` scheme builds **USB Flash Drive Repro**, bundle
 `com.qayshp.USBFlashDriveRepro`. It shares the close-only lifecycle with
@@ -47,7 +49,7 @@ scripts/build-flash-drive-repro.sh
 
 The script defaults to build-only, never kills apps, and refuses to replace a
 running flash-drive repro bundle. Its separate default DerivedData is
-`/Users/qayshp/Library/Caches/USBFlashDriveRepro/DerivedData` on this Mac. The
+`~/Library/Caches/USBFlashDriveRepro/DerivedData`. The
 existing NS58 repro and updater bundles are not replaced. `--unsigned` is
 compile-only; only an explicit `--run` also launches the signed app.
 
@@ -62,10 +64,13 @@ Development signing is not distribution/notarization or hardware validation.
 1. Keep the Mac unlocked. Quit the normal **GuliKit Updater** and old
    **AccessoryAccess Repro** normally once idle; do not force-quit an operation.
    The NS58 controller is not needed for this control.
-2. Open this exact new app (no build is necessary):
+2. Verify the signed product from the build step, then open it. If you used
+   a custom build location, substitute the actual path. A cached copy may
+   have disappeared or be stale.
 
    ```sh
-   open "/Users/qayshp/Library/Caches/USBFlashDriveRepro/DerivedData/Build/Products/Debug/USB Flash Drive Repro.app"
+   app="$HOME/Library/Caches/USBFlashDriveRepro/DerivedData/Build/Products/Debug/USB Flash Drive Repro.app"
+   codesign --verify --strict "$app" && open "$app"
    ```
 
 3. **Now connect one spare ordinary USB flash drive.** Close any files on it.

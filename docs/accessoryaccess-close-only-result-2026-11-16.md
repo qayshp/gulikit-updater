@@ -1,6 +1,6 @@
 # Close-only control reproduced ownership loss after Reopen
 
-## Authorized scope
+## First run: automated
 
 The user approved removing the extra explicit `destroy()` call, followed by
 one non-flashing Claim → Close → Reopen test, and reported keeping the Mac
@@ -62,10 +62,29 @@ recovery state.
 - Two AA-only cleanup variants have now shown the ownership-loss pattern on
   the same Mac/controller. This is stronger evidence than the original single
   attempt, but not a measured repeatability rate or a confirmed Apple bug.
-- UI automation, OS routing/policy, controller-specific behavior, and other
-  lifecycle/framework interactions have not all been excluded. A manual run
-  of this unchanged build is a useful future control, requiring separate
-  authorization and a fresh session.
+- This first run alone did not exclude UI automation, OS routing/policy,
+  controller-specific behavior or other lifecycle/framework interactions.
 
-No Apple feedback report was created or submitted. No further hardware action
-followed the failure.
+## Second run: manual control
+
+Later on November 16 the owner launched and operated the unchanged, signed
+close-only app manually in a separate session. The contemporaneous log review
+recorded these times in Pacific time; they are **not** a replay of the first
+trace above.
+
+| Observation | Automated | Manual |
+| --- | ---: | ---: |
+| Initial claim held before close | ~6 s | ~31.5 s |
+| Close / weak reference cleared → Reopen attempt | ~6 s | ~13.1 s |
+| Reopen success → disconnect callback entry | ~4 ms | ~4 ms |
+| Physical registry entry still present | Yes | Yes |
+
+In the manual session the old wrapper's weak reference had cleared at
+01:33:08.166. Reopen passed at 01:33:21.277. The disconnect callback entered
+at 01:33:21.281 and reached the UI at 01:33:21.302. The subsequent logical
+reconnect left the app in `recoveryRequired`.
+
+Automation was not necessary, and a longer wait did not prevent the symptom
+in this session. This does **not** identify an Apple defect or explain every
+configuration or transport error. A [different device control](usb-flash-drive-repro.md)
+remains pending. No Apple Feedback submission is recorded for these tests.

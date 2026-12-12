@@ -4,6 +4,8 @@ I built a [native macOS firmware updater](https://github.com/qayshp/gulikit-upda
 
 If you have the **ES, not the ES Pro or ES Max**, could you capture the first 64 KiB of its updater drive? **Please don’t download or copy any firmware, run an updater, or format or repair the drive.** This is a read-only capture, not a firmware test.
 
+**Measurements alone are welcome.** The [NS58 test results](hardware-validation-2026-12-05.md) do not establish ES compatibility. A snapshot helps compare the layout, but can't show which USB writes trigger an update. Don't try the NS58 app or BIN on your ES.
+
 [macOS](#on-macos) · [Linux](#on-linux) · [Windows](#on-windows) · [What to share](#what-to-share)
 
 When you have your measurements, [submit an ES updater-drive report](https://github.com/qayshp/gulikit-updater/issues/new?template=es-updater-snapshot.yml). A GitHub account is needed to submit.

@@ -31,7 +31,9 @@ largest number found anywhere in the page or changelog.
 The [controller update method comparison](controller-update-methods.md)
 distinguishes official instructions from hardware validation.
 
-Only the validated **NS58 / Elves 2** USB update path is supported by the updater.
+Only the tested **NS58 / Elves 2** profile has a native **3.7 → 3.7 reinstall**
+path. The [December hardware record](hardware-validation-2026-12-05.md)
+explains why a working release check does not imply working USB access.
 Having a release-catalog entry for another model does not add USB-write support
 for it. The supported NS58 V3.7 installer and its pinned hashes remain a
 separate reviewed capability, even if an official page later announces a newer
@@ -46,17 +48,22 @@ up to date.
 
 ## App workflow
 
-The main window's **Firmware Versions & Official Downloads…** button opens the
+These are the controls on the guided prototype and TestFlight build 3.
+On the older `main` UI, the corresponding actions are **Firmware Versions &
+Official Downloads…**, **Check All Models Now**, **Open Official Firmware
+Page** and **Import ZIP or BIN…**.
+
+The main window's **Firmware Library…** button opens the
 separate advisory window. Its model picker does not change USB matching or
 installation support. The app requests an automatic metadata check on launch;
-opening/reopening the catalog also consults the cache and backoff. **Check All
-Models Now** skips the success interval but not failed-attempt backoff. Visible
+opening/reopening the catalog also consults the cache and backoff.
+**Check Versions** skips the success interval but not failed-attempt backoff. Visible
 advice is re-evaluated against the clock every minute and on presentation, so
 a retained result cannot stay current after its 24-hour window.
 
-**Open Official Firmware Page** opens either the verified official source
+**Open GuliKit Download Page** opens either the verified official source
 article or the bundled model page in the normal browser. Complete any download
-verification there. Only for the supported NS58 V3.7 package, use **Import ZIP or BIN…**
+verification there. Only for the supported NS58 V3.7 package, use **Import Firmware…**
 in the main window. The app
 reads a bounded, user-selected local file, extracts only the expected BIN in
 memory, and validates it against the existing V3.7 pin. It neither saves nor
@@ -263,3 +270,13 @@ compatibility, and hardware-verification requirements.
 - The supported payload pin, model/capacity/baseline restrictions, and
   write sequence are unchanged. No controller testing or firmware download
   was performed in this pass.
+
+## Eleven-model live check — December 5, 2026
+
+The local Release app logged 11 fresh, live model/component results at
+16:03 Pacific, with zero failed records. **Two had limited discovery**:
+standard KK3 Bluetooth and KK2T main. Their known articles were readable,
+but the first-page index did not establish complete coverage. Neither should
+yield “up to date” advice. A subsequent Debug launch reused cached results;
+it was not a second independent live check. This is a dated observation, not
+a guarantee of today's versions. It did not download firmware or test USB.

@@ -34,11 +34,29 @@ NS38, NS39, and NS59, but does not list NS58 at the time of this review. Its
 model-specific capabilities are a research lead, not permission to assume its
 query protocol works on NS58 or to send unknown commands to the updater.
 
+## What a second controller could tell us
+
+As of the [December 12 handoff](maintainer-handoff.md), the successful runs
+do not establish that another NS58 presents the same serial or volume. Test
+only one controller at a time and distinguish units privately as A and B. Use
+the known unit first when comparing builds. On a different physical NS58,
+record which step matched or refused it; **do not change the serial check to
+force a read**. A different serial could block inspection before any storage
+command. A matching serial on two units would undermine per-unit uniqueness,
+not prove that this fingerprint is unique to NS58.
+
+The boot-sector name and Finder mount can be `NO NAME` even when the FAT
+**root-directory** volume entry reads `GuliKit 3.7`. Neither Finder's name,
+the USB storage revision `1.01`, nor the selected package supplies the
+installed version. A successful read can report an older or unknown label
+without satisfying the separate, stricter installation checks.
+
 ## Current safety policy
 
-- Keep the strict USB descriptor, serial-profile, interface, capacity,
-  FAT-baseline, and firmware-hash gates. Do not broaden supported models.
-- Display **validated updater profile matched**, not automatic NS58 detection.
+- Keep the USB descriptor, serial-profile, interface and capacity checks
+  for inspection. Require the strict FAT baseline and pinned firmware hash
+  for installation. Do not broaden supported models.
+- Describe a profile match, not automatic NS58 detection.
 - Require explicit confirmation of the controller's **physical NS58 / Elves 2
   model label**, excluding NS59 / Elves 2 Pro, before enabling Install.
 - Clear that confirmation on attachment changes, release, failure, or an

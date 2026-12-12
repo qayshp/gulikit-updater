@@ -1,6 +1,16 @@
 # Can an embedded FAT library replace the handwritten filesystem writer?
 
-**Yes for the filesystem; the hardware trigger is a separate question.** On a reconstructed NS58 update-mode disk, Elm-Chan FatFs created and reopened the verified V3.7 firmware using ordinary file calls. The final on-disk state matches both successful USB captures except for timestamps. Its write requests do **not** match either host’s successful command sequence. No controller was connected to this experiment. Do not treat the resulting image as something to flash.
+**Yes for preparing the file, not for driving USB directly.** In offline
+replay, Elm-Chan FatFs created and reopened the verified V3.7 file on a
+reconstructed NS58 disk. The final state matched the Windows and Linux
+captures except for timestamps. The intermediate writes matched neither
+host's command sequence. Do not flash a saved image.
+
+The GUI keeps those intermediate writes in RAM. One **local Debug** run
+delivered the two checked buffers to the NS58. Start with the
+[maintainer handoff](maintainer-handoff.md) and [December hardware
+timeline](hardware-validation-2026-12-05.md) for the successful transfer,
+failed inspections and the remaining TestFlight question.
 
 ## What runs
 
@@ -17,6 +27,16 @@ Run from the repository root using the project's macOS/Swift toolchain:
 ```sh
 swift build --product fatfs-copy-probe
 swift test --filter FatImageLabTests
+```
+
+On December 12 all **173 tests** across six Swift test runs passed on the
+prototype with the private fixtures below. For the full suite, set the paths
+to your local copies, or just run `swift test` and note any skipped checks.
+
+```sh
+NS58_TEST_FIRMWARE=/path/to/NS58_Elves2_V3.7.bin \
+NS58_TEST_LINUX_ROOT=/path/to/linux-root-final.bin \
+NS58_TEST_ARCHIVE=/path/to/NS58_Elves2_V3.7.zip swift test
 ```
 
 For a self-contained demo, use mtools to **create a new ordinary file** in a new temporary directory. It is not necessary to mount anything, run as root, or have private captures. mtools is a test tool, not an app dependency.
@@ -45,7 +65,7 @@ Add `--compare-ns58-plan` to run the integrated app planner as well. It receives
 | Order | Start LBA | Sectors × 4,096 | Bytes | SHA-256, both planners |
 | --- | ---: | ---: | ---: | --- |
 | Firmware + zero padding | 10 | 13 | 53,248 | `736d11cebe8dee76b3f52dbb3d44bac2b189ee8cc8c24951d322bc0ee9c84b17` |
-| FAT1, FAT2 and final root sector | 1 | 3 | 12,288 | `8691165d419423f71c82704349edb6a759cf5238cca08f1adacfd7e113126a65` |
+| FAT1, FAT2 and first root sector in its final state | 1 | 3 | 12,288 | `8691165d419423f71c82704349edb6a759cf5238cca08f1adacfd7e113126a65` |
 
 The script checks the raw capture hashes and reconstructs the comparison from the recorded traffic, not from the existing app's filesystem generator. The working input is **not** a newly acquired full dump. Eleven sectors were read in the Linux trace before the copy; a second FAT sector is inferred from the first. Other unknown sectors are filled once with zero and once with 0xA5. No unobserved baseline sector had to be read before overwrite by FatFs on either run. Every byte outside the captured change ranges was preserved.
 
@@ -57,7 +77,13 @@ The script checks the raw capture hashes and reconstructs the comparison from th
 | Write requests | FatFs: one preliminary root write, 13 individual data writes, FAT1, FAT2, final root (17 writes). Captured Linux: one 13-sector data write and one 3-sector FAT/root write (2). Captured Windows: 7 firmware-copy writes including intermediate root and FAT writes. Linux's mount-time boot-sector write is not counted. |
 | Other FAT types | Imported the pinned ZIP into newly mtools-formatted FAT12, FAT16 and FAT32 images and independently read the BIN back from each. These are generic image tests, not additional controller validations. |
 
-**Validation boundary:** no controller has received this branch's FatFs buffers. The 17 intermediate library callbacks only touch RAM and are not forwarded to USB. The downloader, firmware digest/model checks, and controller-side completion checks are unchanged. Other models still require independent validation.
+**Validation boundary:** the December 5 same-version transfer logged two
+successful acknowledgements, then the original physical USB entry disappeared
+about 2.46 seconds later. The first follow-up inspection timed out. A new
+attachment reported a clean baseline and 3.7. This is evidence of transport
+completion, not proof that flash pages changed. It does not validate Release,
+TestFlight, a different unit or another model. The 17 intermediate callbacks
+above are RAM writes only.
 
 ## Signed app, virtual transport
 
@@ -106,14 +132,24 @@ The display name and repro target identifiers are separate from it.
 An Apple Development profile for an earlier bundle ID does not authorize
 Claim USB Accessory on this app under distribution signing.
 
+The internal 0.1.0 (3) export retained Claim USB Accessory in both the signed
+app and distribution profile. A December 12 signature check confirmed the
+installed TestFlight build was (3). Its ability to inspect the NS58 is still
+[unverified](usb-inspection-plan.md). Do not infer hardware access from signing.
+
+The project defaults to build 2 and the export does not increment the build
+number. For a future candidate, explicitly set `NEXT_BUILD_NUMBER` to an
+unused build number in the shell. Do not reuse an existing export path.
 Build a Release archive, then export a **local-only** internal TestFlight
 package with [TestFlightInternalExport.plist](../Config/TestFlightInternalExport.plist):
 
 ```sh
-build_path="${HOME}/Library/Caches/GuliKitUpdater"
+: "${NEXT_BUILD_NUMBER:?Set an unused build number before archiving}"
+build_path="$(mktemp -d)" &&
 xcodebuild -project GuliKitUpdater.xcodeproj -scheme NativeUpdater \
   -configuration Release -destination 'generic/platform=macOS' \
-  -archivePath "$build_path/ControllerFirmwareUtility.xcarchive" archive
+  CURRENT_PROJECT_VERSION="$NEXT_BUILD_NUMBER" \
+  -archivePath "$build_path/ControllerFirmwareUtility.xcarchive" archive &&
 xcodebuild -exportArchive \
   -archivePath "$build_path/ControllerFirmwareUtility.xcarchive" \
   -exportPath "$build_path/ControllerFirmwareUtility-Internal" \

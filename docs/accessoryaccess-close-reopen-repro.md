@@ -18,11 +18,12 @@ call, including failure/quit cleanup. It is a control for the redundant cleanup
 in the original variant, not yet evidence of a fix. Framework/ARC destruction
 may still occur automatically when objects deallocate.
 
-One authorized close-only hardware cycle on November 16 also reproduced the
-ownership loss. AA close succeeded, the old wrapper's weak reference cleared,
-and Reopen succeeded about six seconds later; the framework entered a logical
-disconnect callback about 4 ms after Reopen PASS. The final state was stopped
-and no retry occurred. See the [close-only result](accessoryaccess-close-only-result-2026-11-16.md).
+On November 16, automated and manual close-only cycles both reproduced
+ownership loss. After the old wrapper's weak reference cleared, Reopen initially
+succeeded; the disconnect callback entered roughly 4 ms later in each run.
+See the [close-only comparison](accessoryaccess-close-only-result-2026-11-16.md).
+This isolates app ownership, **not** the storage-interface permission. For the
+updater itself use the [read-only inspection plan](usb-inspection-plan.md).
 
 ## Deliberately small scope
 
