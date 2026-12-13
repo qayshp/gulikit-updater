@@ -51,6 +51,10 @@ The last line should show exactly `65536` bytes and a file path under `/tmp`. Do
 
 ## On Windows
 
+The built-in PowerShell checks below are enough to contribute measurements.
+If the developer's HxD site is unavailable, skip the optional image rather
+than download a disk editor from an unofficial mirror.
+
 Use the portable edition of [HxD from its developer’s download page](https://mh-nexus.de/en/downloads.php?product=HxD20). Extract it to a folder on your PC, **not the controller drive**. HxD needs administrator access to open a physical disk. If you’d rather not use it, the disk information alone still helps.
 
 1. In PowerShell, run this [disk listing](https://learn.microsoft.com/en-us/powershell/module/storage/get-disk) **before and after** [entering update mode](#enter-update-mode-without-flashing). Identify the **one new, small USB disk** and note its number, name, and size. It must not be a boot or system disk.

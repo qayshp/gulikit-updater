@@ -46,11 +46,27 @@ and signing details private.
   --predicate 'subsystem == "net.qays.ControllerFirmwareUtility"'
 ```
 
+With the stream running, launch the verified copy from Applications before
+connecting the controller. In another Terminal window check the running path:
+
+```sh
+ps -Aww -o pid=,comm= | awk '/\/Contents\/MacOS\/GuliKit Updater$/ {print}'
+```
+
+**Stop unless there is one matching process** and its path is
+`/Applications/GuliKit Updater.app/Contents/MacOS/GuliKit Updater` for the
+copy checked above. The log subsystem is shared across prototype builds;
+correlate events to that process ID locally. A path alone isn't proof of
+signing. Don't publish process listings.
+
 Keep the stream running until the observation is over; stop with Control-C.
 This covers `updater`, `usb-inspection` and `accessory-events` on the December
 prototype. The older pre-FatFs app uses `com.qayshp.GuliKitUpdater`.
 The on-screen log alone may omit the configuration and endpoint events.
-Missing events are **unknown**, not proof that a step was skipped.
+Missing events are **unknown**, not proof that a step was skipped. For
+example, a valid capacity response and status imply the command went out,
+but the successful command wrapper's OUT byte count isn't separately logged.
+Record inferred success as such; don't invent a measured byte count.
 
 ## One Mac-first inspection
 
