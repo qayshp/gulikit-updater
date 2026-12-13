@@ -50,6 +50,10 @@ detection utility.
 
 ## Build without touching the running updater
 
+Use `--unsigned` for compile-only checks. The signed commands here require
+prior authorization: the helper requests provisioning updates. Building
+is not permission to launch a listener or claim a device.
+
 ```sh
 ./scripts/build-accessory-repro.sh
 ```
@@ -127,7 +131,6 @@ complete screen-lock detector.
 ```sh
 swift test --filter ReproStateTests
 ./scripts/build-accessory-repro.sh --unsigned
-./scripts/build-accessory-repro.sh
 ```
 
 The pure `AccessoryReproCore` tests cover ordered one-shot actions, duplicate

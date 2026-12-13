@@ -36,7 +36,7 @@ query protocol works on NS58 or to send unknown commands to the updater.
 
 ## What a second controller could tell us
 
-As of the [December 12 handoff](maintainer-handoff.md), the successful runs
+As recorded in the [handoff](maintainer-handoff.md), the successful runs
 do not establish that another NS58 presents the same serial or volume. Test
 only one controller at a time and distinguish units privately as A and B. Use
 the known unit first when comparing builds. On a different physical NS58,

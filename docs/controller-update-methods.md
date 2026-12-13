@@ -61,6 +61,59 @@ and confirm the reported version and normal operation after restart before
 enabling it in the app. A successful reference update or a matching
 read-only layout by itself is not native write validation.
 
+## Why separate the filesystem from the write profile
+
+A vendor BIN is the file to deliver. An updater image describes layout.
+A successful wire capture shows the actual transaction. **No one of these
+substitutes for the other two.**
+
+- On NS58 the boot sector declares **123** sectors while the physical USB
+  device exposes **119**. The fixed root starts at sector 3 and data at 7.
+  Do not repair, pad, clip or assume the last advertised cluster is usable.
+  The known plan fits within both limits. An unfamiliar mismatch should block
+  a plan. The [FatFs experiment](https://github.com/qayshp/gulikit-updater/blob/prototype/fatfs-image-copy/docs/fatfs-copy-prototype.md)
+  separates in-memory filesystem operations from USB command order.
+- A future reader could derive FAT type from the number of data clusters,
+  distinguish partitioned from whole-volume images, and use a profile's
+  label **or** version file. Distinguish "not captured" from "absent".
+  This is a proposal, not current generic support. The reported ~464 KiB
+  usable capacity of a base ES made FAT12 plausible; it was a screenshot,
+  not a measured disk layout.
+- The two [NS58 reference transfers](hardware-validation-2026-12-05.md)
+  ended with root metadata after the firmware but differed in earlier
+  writes. This is not proof of a universal trigger. A generic file copy
+  cannot establish whether an updater will accept the USB sequence.
+
+## Firmware research evidence
+
+The December 1 comparison was an **offline** study, not a change to trust
+policy. On December 13 the local inventory check revalidated sizes and hashes
+for eight NS58 releases plus 25 member files from other packages (32 distinct
+BINs), including V3.7 reconstructed from both captures. A separate
+[KK3 archive index at a fixed revision](https://github.com/mjc/gulikit-updater/tree/9e23e8fba1d3597953d7d44072092f8ac5a4d373/kk3-max/base)
+accounted for 54 distinct member hashes, two in common: 84 distinct hashes
+across both sets. The index was counted, not all those archives downloaded
+again. These measurements are independent of the application source revision.
+
+| Samples | Observation | Consequence |
+| --- | --- | --- |
+| NS58 2.7, 2.9, 3.0, 3.1, 3.4, 3.5, 3.6 and 3.7 | Same first 528 bytes. Sizes span 48,860–51,188 bytes; 2.7 and 2.9 need 12 blocks at 4 KiB, not 13. | Don't substitute an older BIN or infer that the resident updater is in the BIN. High entropy after the prefix proves neither encryption nor a particular encoding. No verified behavior patch or integrity scheme was found. |
+| ES family 4.8 | Base, Pro and Max BINs are 74,816, 75,508 and 76,788 bytes respectively. | A base file would need 19 blocks **if** blocks were 4 KiB. Neither size nor shared buttons establish ES geometry. |
+| TT 8.0.05 vs 8.1.05 | Both main files changed. The 58,972-byte Bluetooth V05 file had the same SHA-256. | Compare by component, not package number. |
+| KK3 | NS39 3.6 vs 3.6a had the same member name with different digests. NS38 5.8 was unchanged in the 5.9 combo package. | Record variant, member name and digest. A reported version cannot distinguish all builds. |
+
+For replication, ask for a **redacted manifest**, not private binaries
+([fixture policy](../CONTRIBUTING.md#saved-files-and-optional-checks)).
+Sources included the [historical mirror index](https://www.touslesdrivers.com/index.php?v_code=2479&v_page=26)
+and the retained NS58 V3.7 file. For independently obtained samples record
+source, archive digest, exact member path, size and SHA-256. Deduplicate by
+member digest and compare common prefixes only within the named sets. The
+NS58 528-byte prefix hashes to
+`5e2823f1ca9ab3bfbae06f91b8bd4e2dc768859b3e5dd1248c92456bec3a6a43`.
+These research samples are not approved install targets. Normal-mode input
+measurements, if separately authorized, would test behavior more directly
+than binary similarity.
+
 ## What is worth testing next for other models
 
 This is separate from the [priority NS58 inspection comparison](usb-inspection-plan.md).

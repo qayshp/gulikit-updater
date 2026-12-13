@@ -1,6 +1,7 @@
-# Private, memory-backed FatFs experiment
+# Memory-backed FatFs adapter: source and build provenance
 
-This C target is for offline experiments only. The adapter's block operations copy between RAM buffers. There is no USB or host filesystem implementation. File creation uses FatFs `FA_CREATE_NEW`, `f_write`, and `f_close`; verification mounts a fresh FatFs object, reopens the long filename and compares length and contents. Only the caller's RAM copy is changed (discard it on error). A trace identifies successful logical-sector read/write requests and cache-sync barriers, **not** SCSI commands. No flush timing, USB behavior, firmware authenticity, bootloader acceptance or physical update follows from this experiment.
+This target backs the offline probe **and** the GUI's [RAM-only planning
+stage](../../docs/fatfs-copy-prototype.md). The adapter's block operations copy between RAM buffers. There is no USB or host filesystem implementation. File creation uses FatFs `FA_CREATE_NEW`, `f_write`, and `f_close`; verification mounts a fresh FatFs object, reopens the long filename and compares length and contents. Only the caller's RAM copy is changed (discard it on error). A trace identifies successful logical-sector read/write requests and cache-sync barriers, **not** SCSI commands. No flush timing, USB behavior, firmware authenticity, bootloader acceptance or physical update follows from this adapter alone.
 
 ## Source and pins
 

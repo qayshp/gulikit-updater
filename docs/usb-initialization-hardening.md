@@ -6,6 +6,37 @@ November hardening tests did not repeat the [original reinstall](hardware-valida
 For the later FatFs test and the remaining open questions, see the
 [December record](hardware-validation-2026-12-05.md) and [current plan](usb-inspection-plan.md).
 
+## Before the app: why the transport changed
+
+These are retrospective observations from the owner's 2026 investigation,
+not instructions to rerun older tools. They predate the public app history
+(starting at `f8b0b8d`); exact revisions of the private CLI are unavailable.
+
+- **Mounted file copy:** Finder and `cp` did not produce the controller's
+  expected power-off. An unmounted mtools copy followed by sync/remount
+  left no visible BIN, but the owner reported that the controller stayed on.
+  A disappearing file alone did not establish success. The period in the
+  FAT label is a possible display issue, not an established cause of failed
+  copying. See [which label matters](model-identification.md).
+- **Raw-device CLI:** two aligned writes returned without the expected
+  shutdown. A later read showed zeroes across the firmware extent and
+  baseline FAT metadata. This tells us what that virtual disk returned,
+  not what the USB wire carried or which flash cells changed.
+- **Lower-level access:** the SCSI plug-in was unsupported. Seizing the USB
+  device and releasing it worked in isolation, but the storage interface
+  remained exclusively held in subsequent open attempts, including a
+  matching-suppression experiment. That is not the same failure as the
+  later app's interface creation error. No driver or VM is required by
+  the working path. Don't restore a raw writer to the public CLI.
+- **Design choice:** the July Windows and Linux captures agreed on the
+  firmware, but not the intermediate writes. The two-write Linux sequence
+  gave a small, testable plan. A mounted drive or a correct FAT image
+  doesn't control USB transfer timing. A normal Dock app using
+  [AccessoryAccess](https://developer.apple.com/documentation/accessoryaccess/aausbaccessorymanager)
+  and [Claim USB Accessory](https://developer.apple.com/documentation/bundleresources/entitlements/com.apple.developer.accessory-access.usb)
+  can own a session and check the status of each bulk command. See
+  [the actual transfer comparison](hardware-validation-2026-12-05.md).
+
 ## Lifecycle corrections
 
 - Releasing the controller invalidates the inspected session **before** closing

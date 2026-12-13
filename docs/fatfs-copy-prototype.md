@@ -14,6 +14,12 @@ failed inspections and the remaining TestFlight question.
 
 ## What runs
 
+Read [the planner](../Sources/FatImageLab/NS58FatFsPlanner.swift) for byte
+parity, [the transaction](../Sources/FatImageLab/NS58InstallTransaction.swift)
+for ordering, [the virtual harness](../Sources/GuliKitUpdater/NS58VirtualDiagnostics.swift)
+for fault injection and [the C adapter](../Sources/CFatFsPrototype/MemoryDisk.c)
+for in-memory I/O. These are different layers.
+
 The standalone SwiftPM product `fatfs-copy-probe` takes a saved volume image, imports an exact known NS58 V3.7 BIN/ZIP or downloads the existing hash-pinned mirror package, reads the root volume label, creates a new file, writes it, closes it, unmounts and remounts the RAM disk read-only, and reads the file back by name. The FAT library performs allocation, long and short name creation, directory updates and mirroring. The C module has no file-descriptor or USB backend.
 
 On this branch, the NS58 GUI also uses FatFs, with the original planner retained as a fail-closed check. FatFs operates on the same 23 sectors the app already reads under the exclusive claim. No uncaptured bytes are synthesized. After FatFs verifies the file in RAM, the app applies the original planner's creation, modification and access dates/times to the new short directory entry. FatFs normally clears the last-access date at close. The app rejects **any** remaining byte mismatch in the image or write buffers before the first USB write; it does not fall back to the original writer. It then sends the existing two writes from the FatFs result: 13 sectors from LBA 10, followed by three from LBA 1. The ordinary `gulikit plan` command still runs the original planner offline.
@@ -29,38 +35,53 @@ swift build --product fatfs-copy-probe
 swift test --filter FatImageLabTests
 ```
 
-On December 12 all **173 tests** across six Swift test runs passed on the
-prototype with the private fixtures below. For the full suite, set the paths
-to your local copies, or just run `swift test` and note any skipped checks.
+The above checks require no firmware. See the [fixture matrix](../CONTRIBUTING.md#saved-files-and-optional-checks)
+for the full suite. Those Swift tests alone do not demonstrate an end-to-end
+successful replay on the NS58 layout.
 
-```sh
-NS58_TEST_FIRMWARE=/path/to/NS58_Elves2_V3.7.bin \
-NS58_TEST_LINUX_ROOT=/path/to/linux-root-final.bin \
-NS58_TEST_ARCHIVE=/path/to/NS58_Elves2_V3.7.zip swift test
-```
-
-For a self-contained demo, use mtools to **create a new ordinary file** in a new temporary directory. It is not necessary to mount anything, run as root, or have private captures. mtools is a test tool, not an app dependency.
+For an optional demo with GNU mtools and a verified firmware file, use
+the following commands to **create a new ordinary file** in a new temporary directory. It is not necessary to mount anything, run as root, or have private captures. mtools is a test tool, not an app dependency.
 
 ```sh
 lab=$(mktemp -d) &&
   mformat -C -i "$lab/blank.img" -f 1440 -v FATDEMO :: &&
-  swift run fatfs-copy-probe --image "$lab/blank.img" --download-supported --output "$lab/result.img" &&
+  swift run fatfs-copy-probe --image "$lab/blank.img" --firmware "/path/to/NS58_Elves2_V3.7.zip" --output "$lab/result.img" &&
   mdir -i "$lab/result.img" ::
 ```
 
-To use a package downloaded through [GuliKit's official NS58 page](https://www.gulikit.com/newsinfo/1071651.html), replace `--download-supported` with `--firmware "/path/to/NS58_Elves2_V3.7.zip"`. The optional automatic download is **not from GuliKit**: it reuses the application's reviewed TousLesDrivers mirror, which verifies both the ZIP and extracted BIN against pinned SHA-256s. The local import also verifies the member digest. Firmware is not bundled. There is no claim to download arbitrary models or bypass the manufacturer's browser download flow.
+Substitute your [official package](https://www.gulikit.com/newsinfo/1071651.html)
+above. The resulting image contains firmware; keep it private. To explicitly
+request a network download instead, replace the `--firmware` flag and its
+argument with `--download-supported`. The optional automatic download is **not from GuliKit**: it reuses the application's reviewed TousLesDrivers mirror, which verifies both the ZIP and extracted BIN against pinned SHA-256s. The local import also verifies the member digest. Firmware is not bundled. There is no claim to download arbitrary models or bypass the manufacturer's browser download flow.
 
 The source image is never overwritten. Without `--output`, the probe prints results and discards the RAM copy. The optional output must be a **new** `.img` on internal non-removable storage; it is only published after verification. The CLI limits saved inputs to 128 MiB. A `WRITE` in the trace is a FatFs callback to memory, not a USB command. Only the canonical NS58 firmware is accepted by this CLI; the library tests also use synthetic data.
 
+With the probe's special `--compare-ns58-plan` mode any published output
+is just the 23-sector planning window, not an updated copy of a larger disk.
+
 ## NS58 evidence
 
-Run the [comparison script](../scripts/compare-fatfs-capture.py) if the project's original private Windows and Linux capture folders are available under an evidence directory. GNU mtools is optional for the secondary readback; it was installed for the reported run.
+Both [comparison](../scripts/compare-fatfs-capture.py) and signed virtual
+replay need Python 3 and **both** private pcaps. Use an approved local
+folder (not tracked in Git) with these exact relative paths:
 
-```sh
-python3 scripts/compare-fatfs-capture.py --captures ../outputs --probe .build/debug/fatfs-copy-probe
+```text
+firmware-capture-20260726-123147/NS58-V3.7-firmware-copy.pcap
+linux-firmware-capture-20260726-210727/NS58-V3.7-linux-copy.pcap
 ```
 
-Add `--compare-ns58-plan` to run the integrated app planner as well. It receives only the 23-sector window and uses a fixed local time of 2025-01-01 00:00 for repeatable hashes; the app normally uses the current time. The replay confirmed both proposed buffers were **byte-for-byte identical** to the original planner on both input fills, including the last-access date. It also independently matched the captured Linux extents, allowing for the capture's own timestamps.
+Set `captures` below to that folder. The script checks its pinned input
+digests and derives firmware from the traffic. `mcopy` is optional for
+secondary readback. Even `--references-only` needs the captures.
+If unavailable, stop at the public checks; see [access and privacy](../CONTRIBUTING.md#saved-files-and-optional-checks).
+
+```sh
+captures="/absolute/path/to/approved-captures"
+python3 scripts/compare-fatfs-capture.py --captures "$captures" \
+  --probe .build/debug/fatfs-copy-probe --compare-ns58-plan
+```
+
+This invocation includes the integrated app planner. It receives only the 23-sector window and uses a fixed local time of 2025-01-01 00:00 for repeatable hashes; the app normally uses the current time. The replay confirmed both proposed buffers were **byte-for-byte identical** to the original planner on both input fills, including the last-access date. It also independently matched the captured Linux extents, allowing for the capture's own timestamps.
 
 | Order | Start LBA | Sectors × 4,096 | Bytes | SHA-256, both planners |
 | --- | ---: | ---: | ---: | --- |
@@ -97,17 +118,20 @@ an archived fixture on stdin and uses memory-backed read/write callbacks with
 simulated acknowledgments. It cannot select a physical controller. There is no
 virtual runner in Release.
 
-With an existing Apple Development identity and matching local profile, build
-and replay from the repository root (no new signing assets required):
+Use a trusted Debug build from this branch only, with the project's exact
+bundle ID, Apple Development identity and matching embedded profile. An
+independent fork's different ID won't pass the harness. With authorization
+and existing assets, build from the repository root and use the same
+`captures` folder as above (no provisioning updates requested):
 
 ```sh
-build_path="${HOME}/Library/Caches/GuliKitUpdater/FatFsVirtual"
+build_path="$(mktemp -d)" &&
 xcodebuild -project GuliKitUpdater.xcodeproj -scheme NativeUpdater \
   -configuration Debug -destination 'platform=macOS,arch=arm64' \
-  -derivedDataPath "$build_path" build
+  -derivedDataPath "$build_path" build &&
 python3 scripts/test-signed-virtual-ns58.py \
   --app "$build_path/Build/Products/Debug/GuliKit Updater.app" \
-  --captures ../outputs
+  --captures "$captures"
 ```
 
 The replay independently checks the signed app's trace, both ordered payload
@@ -118,7 +142,8 @@ for either write. It checks that no write follows a failed read/plan, that the
 second write never follows a failed first write, and that neither failure is
 retried. Add `--json` for per-event sector/count/length, SHA-256, elapsed
 microseconds, the FatFs RAM callbacks, and exception phases. Firmware bytes
-and USB identifiers are not included in that trace.
+and USB identifiers are not included in that trace. Redact the local app path
+and team ID from the harness report before sharing.
 
 This validates application-side sequencing with a signed build, **not** the
 GUI/claim flow, USB Mass Storage wire behavior, real controller acknowledgment,

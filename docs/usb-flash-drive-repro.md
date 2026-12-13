@@ -43,6 +43,9 @@ with no important data, close any files on it, and avoid a multifunction device.
 
 ## Build only
 
+For compilation without signing, append `--unsigned`. The default signed
+command below requests provisioning updates and requires prior authorization.
+
 ```sh
 scripts/build-flash-drive-repro.sh
 ```

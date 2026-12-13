@@ -1,103 +1,99 @@
-# NS58 updater: where to resume
+# NS58 updater: status and next work
 
-Last reviewed **2026-12-12**. Last recorded controller session **2026-12-05**.
-No second controller has a documented hardware result. The next question
-is **can a distributed build inspect the known controller?** It does not
-require another firmware install.
+**Checkpoint: 2026-12-13. Last documented controller session: December 5.**
+Can the installed internal TestFlight app inspect the known Elves 2 without
+the Debug-only permission? **Unknown.** The next hardware check is a single
+ordinary read, not an install. No second unit has a documented result.
 
-## Start here
+## Resume in a new environment
 
-For a new chat, share this page and the question you want to tackle. A
-starting prompt:
+1. Start in [qayshp/gulikit-updater](https://github.com/qayshp/gulikit-updater).
+   Check the working tree, local and remote tips, then the live tracker.
+   Do not switch over edits or assume a cached remote is current.
 
-> Resume the NS58 investigation from `docs/maintainer-handoff.md` in
-> `qayshp/gulikit-updater`. Check the prototype branch and the December
-> evidence first. Identify the next unanswered USB step. Stay offline unless
-> I confirm the controller is available and agree to the specific test.
-> No firmware writes or release changes.
+   ```sh
+   git status --short --branch
+   git log -1 --oneline
+   git branch -avv
+   git ls-remote --symref origin HEAD 'refs/heads/*' 'refs/tags/*'
+   ```
 
-1. Work in [`qayshp/gulikit-updater`](https://github.com/qayshp/gulikit-updater)
-   on [`prototype/fatfs-image-copy`](https://github.com/qayshp/gulikit-updater/tree/prototype/fatfs-image-copy).
-   The December code is [`fb36011`](https://github.com/qayshp/gulikit-updater/tree/fb36011c376604aa1e4cc42a3e627a428fa5d192).
-   **`main` still uses only the handwritten planner and older UI.** Sharing these
-   notes across branches does not merge the prototype into the default app.
-   Check the branch, HEAD and local edits before building.
-2. Read the [December evidence](hardware-validation-2026-12-05.md) and
-   [read-only comparison plan](usb-inspection-plan.md). If the controller
-   isn't available, use the offline checks below. No hardware action, upload,
-   tester change, or Apple submission is implied by these notes.
-3. For a new result, add a dated record using the [run template](usb-inspection-plan.md#run-record),
-   link it here and update the README. Keep negative results and supersede
-   old conclusions explicitly. Don't count overlapping logs as separate runs.
+2. Use [prototype/fatfs-image-copy](https://github.com/qayshp/gulikit-updater/tree/prototype/fatfs-image-copy)
+   for the December work. On a new clone: `git switch prototype/fatfs-image-copy`.
+   Compare `git diff --stat fb36011 HEAD` before assuming the same implementation.
+   `main` is the default **older app**, not the internal beta source. No
+   prototype merge into main is implied by sharing these notes.
+3. As of this review there were two remote branches, no
+   [issues](https://github.com/qayshp/gulikit-updater/issues),
+   [PRs](https://github.com/qayshp/gulikit-updater/pulls), Git tags,
+   [GitHub releases](https://github.com/qayshp/gulikit-updater/releases)
+   or [Actions runs](https://github.com/qayshp/gulikit-updater/actions).
+   Recheck those links for work in progress. Newer issues/PRs own task
+   detail; this page records direction and evidence, not a second backlog.
+4. Use the [public baseline and task map](../CONTRIBUTING.md#establish-a-baseline).
+   For USB work read just the [December evidence](hardware-validation-2026-12-05.md)
+   and [test plan](usb-inspection-plan.md) first. No chat, private device
+   access, account change or previously granted permission carries over.
 
-## What works, and what is still open
+## What is known
 
-| Question | Best evidence so far |
+| Evidence | Result and boundary |
 | --- | --- |
-| Can a native app trigger an update? | [November 15, handwritten planner](hardware-validation-2026-11-15.md): signed, sandboxed Debug; both writes acknowledged, owner saw automatic power-off, normal restart followed by a fresh 3.7 inspection. |
-| Did the FatFs path reach hardware? | [December 5, Debug](hardware-validation-2026-12-05.md): both buffers matched the original planner, both writes acknowledged, physical USB entry disappeared ~2.46 s later. First follow-up read failed; a fresh one passed. No independent observation of the lights or game input for that run. |
-| Does it work without the extra sandbox exception? | Local Release claimed three distinct attachments, then failed **3/3** times at interface creation. No successful storage inspection recorded without the exception. An actual TestFlight inspection is **unverified**, not a recorded failure. |
-| Does the exception make connections reliable? | No. The same Debug process failed to set the configuration, later inspected successfully with configuration 1 already active, and separately timed out on a read after the transfer. |
-| Does every disconnect mean the controller shut down? | No. The [close/reopen controls](accessoryaccess-close-only-result-2026-11-16.md) lost app ownership while the physical USB entry remained. Neither a logical detach nor a missing file proves a flash. |
+| [November 15, handwritten planner](hardware-validation-2026-11-15.md), `087add3` | Local signed Debug, both writes acknowledged. Owner saw power-off. A first read overran; after a normal start and fresh attachment, 3.7 and the clean baseline returned. |
+| [December 5, FatFs](hardware-validation-2026-12-05.md), `fb36011` | Local signed Debug, same-version 3.7 reinstall. Both buffers matched, both writes acknowledged, physical entry gone ~2.46 s later. First follow-up read timed out; fresh read passed. No independent visual shutdown confirmation this time. |
+| Same December code, local Release | Exclusive claim worked on three attachments; interface creation failed **3/3**, before storage commands. The missing IOKit exception is a hypothesis, not a proved cause. Debug also had configuration and command failures. |
+| Installed software, checked December 13 | **Controller Firmware Utility** internal TestFlight 0.1.0 (3), app name **GuliKit Updater**. Signature verified; Claim, Sandbox and standard USB present, Debug class exception absent. Neither beta availability today nor USB access follows from inspecting a file. No public distribution verified. |
+| Official catalog | 11 advisory records; [December 5 live results](firmware-version-checking.md#eleven-model-live-check--december-5-2026) had limited discovery for KK3 Bluetooth and KK2T main. A listed package is not an install profile. |
 
-Both instrumented installs were **3.7 → 3.7** on the previously tested
-Elves 2 (NS58) profile. A separate [owner-reported recovery and reinstall](usb-initialization-hardening.md#offline-hardening-and-separate-aa-only-reproduction)
-has no correlated transfer trace. These are not evidence of an upgrade from an
-older version, of exactly which flash pages changed, or of compatibility with
-another unit. The [11-model catalog](firmware-version-checking.md) is advisory.
-Do not relax the [model, serial, geometry, baseline and file checks](model-identification.md)
-to make another controller pass.
+Both transfers were **3.7 → 3.7**, not upgrades, flash-memory readbacks or
+gameplay tests. Keep the separate [owner-reported reinstall](usb-initialization-hardening.md#offline-hardening-and-separate-aa-only-reproduction)
+distinct from traced transactions. Version, identity and [model limits](model-identification.md)
+are different checks.
 
-## Priorities
+### Offline verification
 
-1. **Known unit, ordinary read only.** When available, separately record normal
-   game input on the previously tested controller. Then, with the owner's
-   agreement, try one Mac-first inspection of the installed TestFlight build.
-   Preserve the first failure or success before changing anything.
-2. **Isolate the failure stage.** If the interface still won't open, compare
-   local Release builds differing only in the class exception. If it opens,
-   examine configuration, command timing and ownership instead. Use the
-   [decision table](usb-inspection-plan.md#how-to-interpret-a-run), not a
-   firmware write, to choose the next experiment.
-3. **Change one variable at a time.** A second NS58 is a separate read-only
-   profile comparison, not a replacement control. A [spare flash-drive
-   test](usb-flash-drive-repro.md) isolates close/reopen only and is still
-   pending. Neither is required to investigate the original unit.
-4. **Decide how to distribute after testing.** Keep the normal Release
-   configuration unchanged until there is evidence for a specific change.
-   No external beta, App Store submission or Developer ID release is part of
-   the recorded test. See [distribution options](usb-inspection-plan.md#distribution-options).
+December 13, arm64 macOS 27.2.1, Xcode 27.2, Swift 6.4.2. Both checkouts
+built with SwiftPM and printed 11 bundled records. Seven tests skipped by
+default on each branch; supplying [all fixtures](../CONTRIBUTING.md#saved-files-and-optional-checks)
+gave zero skips and zero failures.
 
-## Work without hardware
+| Checkout before this documentation pass | Last implementation | Swift tests with fixtures |
+| --- | --- | ---: |
+| `main` at `d72824e` | `c779ac1` (later commits added docs and issue form) | 161 |
+| Prototype at `d3196cb` | `fb36011` | 173 |
 
-From the prototype checkout, use SwiftPM for offline tests and the
-`NativeUpdater` Xcode scheme for a provisioned app. The CLI does not claim USB.
-Package resolution may require network access; the tests don't need a live
-vendor website.
+The [prototype replay](https://github.com/qayshp/gulikit-updater/blob/prototype/fatfs-image-copy/docs/fatfs-copy-prototype.md)
+also matched both buffers for both reconstructed fills and rejected two
+invalid baselines. The [December 12 signed virtual run](hardware-validation-2026-12-05.md#offline-follow-up-december-12)
+tested 14 scenarios. Neither is a new controller run. The Xcode project's
+default build number isn't a unique binary identifier; check the signed
+artifact and running path, not just the version in the UI.
 
-```sh
-git status --short --branch
-git rev-parse --short HEAD
-swift test
-swift run gulikit releases --json
-```
+## Direction and decision points
 
-The last command shows the **bundled** catalog. Tests needing a local BIN,
-ZIP or Linux root sector can skip when fixtures are missing. The [FatFs
-guide](https://github.com/qayshp/gulikit-updater/blob/prototype/fatfs-image-copy/docs/fatfs-copy-prototype.md)
-describes the optional Windows/Linux capture comparison and signed virtual
-fault tests. The firmware, raw captures, private logs and signing assets do
-not belong in this repository.
+These are **proposed tests, not standing authorization**. Keep installation
+limited to the verified NS58 profile. No decision to change release
+permissions, publish a beta more widely or add a write target has been made.
 
-## Code map at the tested revision
+1. **Known unit first, with its owner.** Separately record normal-mode input
+   if available. Follow the [one-attempt TestFlight checklist](usb-inspection-plan.md).
+   Done means one [redacted record](usb-inspection-plan.md#run-record) of
+   build, handoff, last confirmed step, error or label/baseline, and any
+   delayed detach. A refusal is a result. Stop there.
+2. **Follow the evidence.** Only if interface creation still fails, propose
+   [matched local Release builds](usb-inspection-plan.md#only-if-the-interface-still-fails-matched-release-comparison).
+   Otherwise investigate the actual failed stage or monitor stability.
+   Don't conflate a [close/reopen ownership loss](accessoryaccess-close-only-result-2026-11-16.md)
+   with physical disappearance. Choose a [distribution route](usb-inspection-plan.md#distribution-options)
+   only after signed hardware evidence; packaging grants no USB permission.
+3. **Independent controls, when available.** With separate approval, compare
+   a [second NS58](model-identification.md#what-a-second-controller-could-tell-us)
+   read-only, recording even an early profile refusal. A [spare drive control](usb-flash-drive-repro.md)
+   can only test claim/close/reopen, not transport. Both remain pending.
+4. **Without hardware:** reproduce offline planning, check catalog parser
+   coverage against fixtures, or triage a [base ES report](es-updater-snapshot-request.md)
+   if one arrives. [Research and qualification criteria](controller-update-methods.md)
+   explain what evidence would justify further investigation. Don't infer
+   write support from a snapshot or a passing library test.
 
-- [App and session guards](https://github.com/qayshp/gulikit-updater/blob/fb36011c376604aa1e4cc42a3e627a428fa5d192/Sources/GuliKitUpdater/App.swift):
-  assignment, claim, inspection, confirmation, recovery and physical disappearance.
-- [USB transport](https://github.com/qayshp/gulikit-updater/blob/fb36011c376604aa1e4cc42a3e627a428fa5d192/Sources/USBTransport/USBTransport.m):
-  selected configuration, interface 3, endpoints, SCSI commands and status.
-- [FatFs planner](https://github.com/qayshp/gulikit-updater/blob/fb36011c376604aa1e4cc42a3e627a428fa5d192/Sources/FatImageLab/NS58FatFsPlanner.swift)
-  and [transaction](https://github.com/qayshp/gulikit-updater/blob/fb36011c376604aa1e4cc42a3e627a428fa5d192/Sources/FatImageLab/NS58InstallTransaction.swift):
-  RAM-only filesystem, parity check, ordered delivery, no fallback or retry.
-- [Controller research](controller-update-methods.md) and [base ES owner
-  snapshots](es-updater-snapshot-request.md): separate work, not additional
-  install targets.
+When work changes these answers, follow the [maintenance rules](../CONTRIBUTING.md#safety-and-definition-of-done).
