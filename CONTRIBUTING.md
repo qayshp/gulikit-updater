@@ -75,9 +75,10 @@ NS58_TEST_LINUX_ROOT=/path/to/linux-root-final.bin swift test
 
 - Obtain the matching **NS58** ZIP and extracted BIN from the
   [official page](https://www.gulikit.com/newsinfo/1071651.html) through
-  normal browser verification. Four tests need the BIN and two the exact
-  ZIP. Check the [pins](README.md#firmware-sources) with `shasum -a 256`.
-  A repacked ZIP may pass `verify` without being the original ZIP.
+  normal browser verification. Four tests need the BIN. Two use the ZIP:
+  one enforces the archive digest, the other verifies the imported BIN.
+  For both to pass use the original ZIP. Check the [pins](README.md#firmware-sources)
+  with `shasum -a 256`; a repack may pass `verify` without being the original ZIP.
 - The seventh needs the BIN **and** the private July 26 Linux final LBA 3
   (4,096 bytes, SHA-256
   `503ca28ff5b1c2799abdb8fcee50d53fc8b0b505306dd68b563099be50fb92fd`).

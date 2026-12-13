@@ -53,11 +53,12 @@ are different checks.
 ### Offline verification
 
 December 13, arm64 macOS 27.2.1, Xcode 27.2, Swift 6.4.2. Both checkouts
-built with SwiftPM and printed 11 bundled records. Seven tests skipped by
+passed SwiftPM builds, the unsigned NativeUpdater Xcode build and the
+bundled catalog check (11 records). Seven tests skipped by
 default on each branch; supplying [all fixtures](../CONTRIBUTING.md#saved-files-and-optional-checks)
 gave zero skips and zero failures.
 
-| Checkout before this documentation pass | Last implementation | Swift tests with fixtures |
+| Checkout before this documentation pass | Last app source change | Swift tests with fixtures |
 | --- | --- | ---: |
 | `main` at `d72824e` | `c779ac1` (later commits added docs and issue form) | 161 |
 | Prototype at `d3196cb` | `fb36011` | 173 |
