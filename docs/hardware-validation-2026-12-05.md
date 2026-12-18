@@ -91,4 +91,4 @@ and the Linux data after timestamp alignment. Truncated and divergent-allocation
 inputs were rejected. The signed Debug virtual runner passed 14 scenarios
 (seven per fill) and rejected four malformed invocations before transaction
 start. This exercises the write ordering and failure handling, **not** USB
-access. See the [prototype reproduction guide](https://github.com/qayshp/gulikit-updater/blob/prototype/fatfs-image-copy/docs/fatfs-copy-prototype.md).
+access. See the [prototype reproduction guide](fatfs-copy-prototype.md).

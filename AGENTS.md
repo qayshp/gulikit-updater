@@ -5,7 +5,7 @@ Elves 2 (NS58) **3.7 → 3.7 reinstall**, not a universal flasher.
 
 1. Read the [handoff](docs/maintainer-handoff.md) for branch, evidence and
    next question. Check `git status --short --branch` and `git log -1`; don't
-   overwrite local work or assume the default branch is the tested prototype.
+   overwrite local work or assume HEAD is the tested revision.
 2. Follow the [contributor guide](CONTRIBUTING.md) for the task's source,
    tests, prerequisites and privacy rules. Read only the relevant deeper
    guide. The [README](README.md) describes this checkout's UI.
@@ -18,7 +18,7 @@ Elves 2 (NS58) **3.7 → 3.7 reinstall**, not a universal flasher.
   Preserve physical-label confirmation, attachment generation, identity,
   capacity, strict baseline, firmware and final confirmation checks.
 - No raw disk writes, mounting as a writer, relaxed gates or retries.
-  On the prototype FatFs works in RAM only; a mismatch against the original
+  FatFs works in RAM only; a mismatch against the original
   planner stops before USB. Preserve firmware-first, metadata-second ordering
   and acknowledgement checks. Never reuse a consumed attachment.
 - Default to local tests. Obtain specific approval before hardware actions

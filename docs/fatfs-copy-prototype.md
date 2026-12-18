@@ -22,7 +22,7 @@ for in-memory I/O. These are different layers.
 
 The standalone SwiftPM product `fatfs-copy-probe` takes a saved volume image, imports an exact known NS58 V3.7 BIN/ZIP or downloads the existing hash-pinned mirror package, reads the root volume label, creates a new file, writes it, closes it, unmounts and remounts the RAM disk read-only, and reads the file back by name. The FAT library performs allocation, long and short name creation, directory updates and mirroring. The C module has no file-descriptor or USB backend.
 
-On this branch, the NS58 GUI also uses FatFs, with the original planner retained as a fail-closed check. FatFs operates on the same 23 sectors the app already reads under the exclusive claim. No uncaptured bytes are synthesized. After FatFs verifies the file in RAM, the app applies the original planner's creation, modification and access dates/times to the new short directory entry. FatFs normally clears the last-access date at close. The app rejects **any** remaining byte mismatch in the image or write buffers before the first USB write; it does not fall back to the original writer. It then sends the existing two writes from the FatFs result: 13 sectors from LBA 10, followed by three from LBA 1. The ordinary `gulikit plan` command still runs the original planner offline.
+The NS58 GUI also uses FatFs, with the original planner retained as a fail-closed check. FatFs operates on the same 23 sectors the app already reads under the exclusive claim. No uncaptured bytes are synthesized. After FatFs verifies the file in RAM, the app applies the original planner's creation, modification and access dates/times to the new short directory entry. FatFs normally clears the last-access date at close. The app rejects **any** remaining byte mismatch in the image or write buffers before the first USB write; it does not fall back to the original writer. It then sends the existing two writes from the FatFs result: 13 sectors from LBA 10, followed by three from LBA 1. The ordinary `gulikit plan` command still runs the original planner offline.
 
 This uses [FatFs R0.16](https://elm-chan.org/fsw/ff/) plus both [upstream patches](https://elm-chan.org/fsw/ff/patches.html); the first is important for NS58's unusually small volume. See [exact upstream hashes, license and configuration](../Sources/CFatFsPrototype/PROVENANCE.md). FAT12/16/32 and sectors of 512, 1024, 2048 or 4096 bytes are enabled. This probe expects the volume boot record at offset zero, not a partition table; exFAT and formatting are disabled. Physical bounds are enforced separately: NS58 declares 123 sectors but only exposes 119. A short ES owner snapshot, for example, is not a full writable image.
 
@@ -118,7 +118,7 @@ an archived fixture on stdin and uses memory-backed read/write callbacks with
 simulated acknowledgments. It cannot select a physical controller. There is no
 virtual runner in Release.
 
-Use a trusted Debug build from this branch only, with the project's exact
+Use a trusted Debug build from this checkout only, with the project's exact
 bundle ID, Apple Development identity and matching embedded profile. An
 independent fork's different ID won't pass the harness. With authorization
 and existing assets, build from the repository root and use the same

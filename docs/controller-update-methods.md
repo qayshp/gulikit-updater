@@ -71,7 +71,7 @@ substitutes for the other two.**
   device exposes **119**. The fixed root starts at sector 3 and data at 7.
   Do not repair, pad, clip or assume the last advertised cluster is usable.
   The known plan fits within both limits. An unfamiliar mismatch should block
-  a plan. The [FatFs experiment](https://github.com/qayshp/gulikit-updater/blob/prototype/fatfs-image-copy/docs/fatfs-copy-prototype.md)
+  a plan. The [FatFs experiment](fatfs-copy-prototype.md)
   separates in-memory filesystem operations from USB command order.
 - A future reader could derive FAT type from the number of data clusters,
   distinguish partitioned from whole-volume images, and use a profile's

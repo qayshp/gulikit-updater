@@ -25,7 +25,8 @@ ordinary read, not an install. No second unit has a documented result.
    The December 12 [handoff draft](historical-maintainer-handoff-2026-12-12.md)
    and [inspection draft](historical-usb-inspection-plan-2026-12-12.md)
    are historical only. The test counts below refer to pre-promotion revisions.
-3. As of this review there were two remote branches, no
+3. After the fast-forward, the prototype branch was deleted; only `main`
+   remained on GitHub. At the December 13 review there were no
    [issues](https://github.com/qayshp/gulikit-updater/issues),
    [PRs](https://github.com/qayshp/gulikit-updater/pulls), Git tags,
    [GitHub releases](https://github.com/qayshp/gulikit-updater/releases)
@@ -65,7 +66,7 @@ gave zero skips and zero failures.
 | `main` at `d72824e` | `c779ac1` (later commits added docs and issue form) | 161 |
 | Prototype at `d3196cb` | `fb36011` | 173 |
 
-The [prototype replay](https://github.com/qayshp/gulikit-updater/blob/prototype/fatfs-image-copy/docs/fatfs-copy-prototype.md)
+The [prototype replay](fatfs-copy-prototype.md)
 also matched both buffers for both reconstructed fills and rejected two
 invalid baselines. The [December 12 signed virtual run](hardware-validation-2026-12-05.md#offline-follow-up-december-12)
 tested 14 scenarios. Neither is a new controller run. The Xcode project's

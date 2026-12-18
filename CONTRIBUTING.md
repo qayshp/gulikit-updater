@@ -55,7 +55,7 @@ alone is not a UI or hardware test.
 Use regular files, not symlinks, device nodes or an updater volume.
 Replace the example paths. `inspect-image` needs a contiguous prefix from
 sector zero including the root (28,672 bytes); `plan` needs at least 94,208
-bytes and a strict baseline. Both branches' CLI uses the **original** planner
+bytes and a strict baseline. The CLI uses the **original** planner
 and prints proposed writes, never sends them.
 
 ```sh

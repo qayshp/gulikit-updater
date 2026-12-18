@@ -11,7 +11,7 @@ require another firmware install.
 ## Start here
 
 1. Work in [`qayshp/gulikit-updater`](https://github.com/qayshp/gulikit-updater)
-   on [`prototype/fatfs-image-copy`](https://github.com/qayshp/gulikit-updater/tree/prototype/fatfs-image-copy).
+   on the [archived prototype revision](https://github.com/qayshp/gulikit-updater/tree/0acdbdae78c70a90e18190ed75d2a47862e99dd8).
    The December code is [`fb36011`](https://github.com/qayshp/gulikit-updater/tree/fb36011c376604aa1e4cc42a3e627a428fa5d192).
    **`main` still has the handwritten planner and older UI.** Sharing these
    notes across branches does not merge the prototype into the default app.
@@ -78,7 +78,7 @@ swift run gulikit releases --json
 
 The last command shows the **bundled** catalog. Tests needing a local BIN,
 ZIP or Linux root sector can skip when fixtures are missing. The [FatFs
-guide](https://github.com/qayshp/gulikit-updater/blob/prototype/fatfs-image-copy/docs/fatfs-copy-prototype.md)
+guide](fatfs-copy-prototype.md)
 describes the optional Windows/Linux capture comparison and signed virtual
 fault tests. The firmware, raw captures, private logs and signing assets do
 not belong in this repository.
