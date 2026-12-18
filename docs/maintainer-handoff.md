@@ -18,11 +18,13 @@ ordinary read, not an install. No second unit has a documented result.
    git ls-remote --symref origin HEAD 'refs/heads/*' 'refs/tags/*'
    ```
 
-2. Use [prototype/fatfs-image-copy](https://github.com/qayshp/gulikit-updater/tree/prototype/fatfs-image-copy)
-   for the December work. On a new clone: `git switch prototype/fatfs-image-copy`.
+2. Start on `main`. It advanced from `e079c6e` to the FatFs prototype
+   `0acdbda` by fast-forward. This brings the guided UI and RAM-only FatFs
+   planner into the default checkout, not a new release or hardware result.
    Compare `git diff --stat fb36011 HEAD` before assuming the same implementation.
-   `main` is the default **older app**, not the internal beta source. No
-   prototype merge into main is implied by sharing these notes.
+   The December 12 [handoff draft](historical-maintainer-handoff-2026-12-12.md)
+   and [inspection draft](historical-usb-inspection-plan-2026-12-12.md)
+   are historical only. The test counts below refer to pre-promotion revisions.
 3. As of this review there were two remote branches, no
    [issues](https://github.com/qayshp/gulikit-updater/issues),
    [PRs](https://github.com/qayshp/gulikit-updater/pulls), Git tags,

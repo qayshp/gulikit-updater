@@ -49,7 +49,7 @@ up to date.
 ## App workflow
 
 These are the controls on the guided prototype and TestFlight build 3.
-On the older `main` UI, the corresponding actions are **Firmware Versions &
+On the older UI at `e079c6e`, the corresponding actions are **Firmware Versions &
 Official Downloads…**, **Check All Models Now**, **Open Official Firmware
 Page** and **Import ZIP or BIN…**.
 

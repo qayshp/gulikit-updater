@@ -47,7 +47,7 @@ alone is not a UI or hardware test.
 | File import or mirror | [FirmwareDownload](Sources/FirmwareDownload) | `FirmwareDownloadTests`; positive and negative inputs, pin and rejection behavior. |
 | Profile, state, images | [NS58Core](Sources/NS58Core) · [CLI](Sources/GuliKitCLI/main.swift) | `NS58CoreTests`; include refusal, stale attachment and no-retry cases. |
 | USB or lifecycle | [App](Sources/GuliKitUpdater/App.swift) · [USBTransport](Sources/USBTransport/USBTransport.m) | `USBTransportTests` and `AccessoryReproCoreTests` cover response/reset policy and control state. Report real I/O separately. |
-| Prototype only | [FatFs guide](https://github.com/qayshp/gulikit-updater/blob/prototype/fatfs-image-copy/docs/fatfs-copy-prototype.md) | `FatImageLabTests` for RAM operations, parity and failure paths; separate capture replay for successful full preparation. |
+| FatFs planner | [FatFs guide](docs/fatfs-copy-prototype.md) | `FatImageLabTests` for RAM operations, parity and failure paths; separate capture replay for successful full preparation. |
 | App presentation | [App sources](Sources/GuliKitUpdater) | Compile the native target. Verify intended controls in the actual GUI when authorized; note any untested flows. |
 
 ### Saved files and optional checks
