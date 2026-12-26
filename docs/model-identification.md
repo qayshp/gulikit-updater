@@ -10,7 +10,7 @@ all GuliKit models.
 | --- | --- | --- |
 | USB vendor/product | `33fa:ff02` | Matches the updater captured from this NS58. Cross-model uniqueness is not established. |
 | USB manufacturer/product strings | `Gulikit` / `Gulikit` | Generic brand identity; neither string says NS58. |
-| USB serial | `115411` | Matches the tested serial profile. Uniqueness per unit or model is not established. |
+| USB serial | Matches the [profile constant](../Sources/NS58Core/NS58USBSessionSafety.swift) | Shared by two attached updaters, not a unit identifier. Cross-model uniqueness unknown. |
 | Storage model/revision | `USB-Dongle` / `1.01` | Updater/storage-interface identity, not a literal controller model or installed operational firmware version. |
 | Interface | Configuration 1, interface 3, class `08`, subclass `06`, protocol `50`, 64-byte bulk endpoints | Narrows the updater's transport profile; not independently proven model-unique. |
 | Capacity and FAT12 baseline | 119 × 4096 bytes; exact validated BPB/FAT/root layout | Further compatibility checks against the captured updater. |
@@ -36,14 +36,24 @@ query protocol works on NS58 or to send unknown commands to the updater.
 
 ## What a second controller could tell us
 
-As recorded in the [handoff](maintainer-handoff.md), the successful runs
-do not establish that another NS58 presents the same serial or volume. Test
-only one controller at a time and distinguish units privately as A and B. Use
-the known unit first when comparing builds. On a different physical NS58,
-record which step matched or refused it; **do not change the serial check to
-force a read**. A different serial could block inspection before any storage
-command. A matching serial on two units would undermine per-unit uniqueness,
-not prove that this fingerprint is unique to NS58.
+On December 25, 2026 (Mac clock), **after** the [Pink Release comparison](hardware-validation-2026-12-25.md#matched-local-release-results),
+macOS showed two simultaneous updater devices on distinct USB locations,
+with distinct registry entries and sessions. Both reported the same USB
+serial, vendor/product IDs, manufacturer and product strings, device revision
+(`0x0110`), USB revision, configuration 1 and interface 3. At 23:07 PST,
+33 of 35 compared registry properties matched; only `locationID` and
+`sessionID` differed. These are connection details, not labels for a
+particular unit. This was a passive
+registry comparison of the owner's Pink/Black pair, not a second inspection.
+It cannot tell which port held which color or establish Black's firmware,
+storage layout or normal-mode identity. The serial is **not unique to one
+unit**. We don't know whether all NS58s share it or other models reuse it.
+
+For any future authorized app inspection, attach just one unit at a time.
+Use physical labels and owner aliases, not serials, to record which one.
+The [app](../Sources/GuliKitUpdater/App.swift) counts candidates by registry
+entry and requires exactly one to start inspection. The serial remains a
+compatibility check after claim; **do not relax it to force a read**.
 
 The boot-sector name and Finder mount can be `NO NAME` even when the FAT
 **root-directory** volume entry reads `GuliKit 3.7`. Neither Finder's name,

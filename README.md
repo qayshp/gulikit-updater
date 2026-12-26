@@ -8,10 +8,12 @@ reports 3.7 and works normally, there's no need to reinstall.
 
 This is the [FatFs prototype](docs/fatfs-copy-prototype.md) with the guided UI
 used for internal TestFlight build 3. [Signing and export](docs/fatfs-copy-prototype.md#internal-testflight-signing-preflight) are separate from USB validation.
-Only local Debug has a documented working USB transfer. On macOS 27.3,
+Only local Debug has a documented firmware **write**. On macOS 27.3,
 [TestFlight build 3 failed both Pink NS58 inspections](docs/hardware-validation-2026-12-25.md).
-The Mac granted exclusive access but blocked opening the storage interface
-on the second attempt. Reinstalling firmware is not a fix for this.
+In a [matched local Release comparison](docs/hardware-validation-2026-12-25.md#matched-local-release-results),
+the stock build reproduced the USB interface denial. Adding one class
+exception let the second build **read** Pink's firmware (3.7). This was
+not a TestFlight fix or an installation. No reinstall is needed to diagnose it.
 
 ## Start here
 
@@ -20,9 +22,8 @@ on the second attempt. Reinstalling firmware is not a fix for this.
 - **Picking up development?** Read [status, priorities and how to resume](docs/maintainer-handoff.md),
   then [build, test and contribute](CONTRIBUTING.md). [AGENTS.md](AGENTS.md)
   is a short project brief for coding agents.
-- **Investigating USB?** Start with the [sandbox denial](docs/hardware-validation-2026-12-25.md)
-  and [local Release A/B plan](docs/usb-inspection-plan.md). No reinstall
-  is needed for diagnosis.
+- **Investigating USB?** Start with the [TestFlight and Release evidence](docs/hardware-validation-2026-12-25.md)
+  and [read-only test procedure](docs/usb-inspection-plan.md).
 - **Have a base ES?** See the optional [snapshot request](docs/es-updater-snapshot-request.md)
   for macOS, Linux and Windows. Measurements alone help.
 
@@ -75,7 +76,7 @@ only the expected BIN into memory, and checks its hash again.
 
 ## Hardware experiment
 
-For the local Release comparison, follow the [read-only test plan](docs/usb-inspection-plan.md).
+Connect only one controller for inspection. Follow the [read-only test plan](docs/usb-inspection-plan.md).
 **Stop after inspection.** The separate reinstall instructions below are
 only for an intentional, authorized same-version experiment.
 

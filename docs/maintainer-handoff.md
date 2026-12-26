@@ -1,10 +1,9 @@
 # NS58 updater: status and next work
 
-**2026-12-25: TestFlight claimed Pink but could not open its storage interface.**
-The [second live trace](hardware-validation-2026-12-25.md) names the exact
-class denied by the sandbox. Next: [matched local Release A/B](usb-inspection-plan.md)
-on Pink, not another beta reinstall. Both local builds are prepared and
-[verified offline](usb-inspection-plan.md#local-pair-preflight). Neither has been tested on hardware.
+**2026-12-25: [Local Release B read Pink's 3.7 label](hardware-validation-2026-12-25.md#matched-local-release-results).**
+Stock A reproduced the TestFlight interface denial. B added one IOKit
+class exception. Next: verify both USB permissions in a separate local
+internal TestFlight export. This is not an upload or an installed beta test.
 
 ## Resume in a new environment
 
@@ -35,7 +34,7 @@ on Pink, not another beta reinstall. Both local builds are prepared and
    Recheck those links for work in progress. Newer issues/PRs own task
    detail; this page records direction and evidence, not a second backlog.
 4. Use the [public baseline and task map](../CONTRIBUTING.md#establish-a-baseline).
-   For USB work read just the [TestFlight evidence](hardware-validation-2026-12-25.md)
+   For USB work read just the [TestFlight and A/B evidence](hardware-validation-2026-12-25.md)
    and [test plan](usb-inspection-plan.md) first. No chat, private device
    access, account change or previously granted permission carries over.
 
@@ -47,6 +46,8 @@ on Pink, not another beta reinstall. Both local builds are prepared and
 | [December 5, FatFs](hardware-validation-2026-12-05.md), `fb36011` | Local signed Debug, same-version 3.7 reinstall. Both buffers matched, both writes acknowledged, physical entry gone ~2.46 s later. First follow-up read timed out; fresh read passed. No independent visual shutdown confirmation this time. |
 | December 5, local Release | Exclusive claim worked on three attachments; interface creation failed **3/3**, before storage commands. No class-specific denial established for those three. |
 | [December 25, Pink](hardware-validation-2026-12-25.md), internal TestFlight 0.1.0 (3), macOS 27.3 | Same device claim success and interface failure on two attachments. First: Removable Volumes granted. Second: explicit sandbox denial for `AppleUSBHostFrameworkInterfaceClient`. No version read, no writes. Unknown whether Pink was the December 5 unit. |
+| [December 25, local Release pair](hardware-validation-2026-12-25.md#matched-local-release-results), `b199d99`, 0.1.0 (2) | Both granted volume access and exclusive claim. A: named denial. B: interface open, capacity, 3.7 and strict baseline passed, no detach for over 67 s. One read attempt each; no writes. |
+| [Two-controller check](model-identification.md#what-a-second-controller-could-tell-us) | Pink and Black appeared concurrently with identical updater serials. Passive registry evidence only; Black's version and storage remain unknown. |
 | Official catalog | 11 advisory records; [December 5 live results](firmware-version-checking.md#eleven-model-live-check--december-5-2026) had limited discovery for KK3 Bluetooth and KK2T main. A listed package is not an install profile. |
 
 Both transfers were **3.7 → 3.7**, not upgrades, flash-memory readbacks or
@@ -80,16 +81,17 @@ These are **proposed tests, not standing authorization**. Keep installation
 limited to the verified NS58 profile. No decision to change release
 permissions, publish a beta more widely or add a write target has been made.
 
-1. **Use Pink for both arms.** Follow the [matched Release comparison](usb-inspection-plan.md#matched-release-comparison).
-   With separate approval, collect one [redacted record](usb-inspection-plan.md#run-record)
-   per variant on a fresh attachment. Preserve the live kernel messages.
-   No firmware, retries or resets. Leave Black out of this comparison.
-2. **Evaluate the remedy.** Compare interface open first, storage read second
-   and stability third. A local pass does not validate distribution signing.
+1. **Distribution preflight.** Check an internal-only Release export with B's
+   exception, without changing stock Release. Verify the actual packaged
+   signature, Claim authorization and exact exception. Stop before uploading.
+2. **If separately approved and distributed**, check the installed beta's
+   signature, then [inspect Pink once](usb-inspection-plan.md#one-inspection-per-arm)
+   on a fresh attachment. Compare interface open, read and stability in order.
+   Preserve the live kernel messages. No firmware, retries or resets.
    Don't conflate a [close/reopen ownership loss](accessoryaccess-close-only-result-2026-11-16.md)
    with physical disappearance. Choose a [distribution route](usb-inspection-plan.md#distribution-options)
-   only after signed hardware evidence; packaging grants no USB permission.
-3. **Independent controls, when available.** With separate approval, compare
+   based on signed hardware evidence; packaging grants no USB permission.
+3. **Independent controls, when available.** With separate approval, inspect
    a [second NS58](model-identification.md#what-a-second-controller-could-tell-us)
    read-only, recording even an early profile refusal. A [spare drive control](usb-flash-drive-repro.md)
    can only test claim/close/reopen, not transport. Both remain pending.

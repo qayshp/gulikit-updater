@@ -1,11 +1,11 @@
-# Next experiment: does the interface exception let Release inspect Pink?
+# Read-only USB inspection and matched Release procedure
 
 [Handoff](maintainer-handoff.md) · [TestFlight results](hardware-validation-2026-12-25.md) · [Earlier local builds](hardware-validation-2026-12-05.md)
 
-**Hardware comparison pending. No firmware needed.** TestFlight build 3
-failed twice on Pink; a live kernel denial on the second run identified
-the blocked class. Test the proposed remedy locally. Preparing signed
-builds does not authorize launching, connecting, resetting or writing.
+**[Local comparison completed](hardware-validation-2026-12-25.md#matched-local-release-results).**
+The stock build hit the same interface denial as TestFlight build 3.
+Only the variant with the class exception read Pink's 3.7 label. The
+procedure below is for reproduction, not approval for another run.
 
 ## Matched Release comparison
 
@@ -38,7 +38,7 @@ If initial states differ, keep the observations but mark the pair inconclusive.
 
 December 25, 2026 (Mac clock), commit `b199d99`, macOS 27.3 (26C62),
 Xcode 27.3 (27C47), arm64. **Both local Release apps are 0.1.0 (2)**,
-not TestFlight 2 or 3. No launch or hardware test of either variant yet.
+not TestFlight 2 or 3. This preflight preceded the two physical inspections.
 
 - Strict signature verification passed on both. Same Apple Development leaf
   certificate, designated requirement, hardened runtime, byte-identical
@@ -201,7 +201,8 @@ the comparison inconclusive. One pair cannot establish a reliability rate.
 - **Internal TestFlight:** the standard Release export retained [Claim USB
   Accessory](https://developer.apple.com/documentation/bundleresources/entitlements/com.apple.developer.accessory-access.usb).
   That allows an exclusive claim; it is not proof of access to the storage
-  interface. No exception-bearing TestFlight build has been validated.
+  interface. A local export and an installed TestFlight app are separate
+  checks. No exception-bearing TestFlight installation has been tested here.
 - **Mac App Store:** keeping the extra class exception out of Release is a
   project choice. It is class-scoped, not vendor-specific. Apple's [archived
   exception guidance](https://developer.apple.com/library/archive/documentation/Miscellaneous/Reference/EntitlementKeyReference/Chapters/AppSandboxTemporaryExceptionEntitlements.html)
