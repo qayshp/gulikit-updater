@@ -4,8 +4,10 @@
 
 **[Local comparison completed](hardware-validation-2026-12-25.md#matched-local-release-results).**
 The stock build hit the same interface denial as TestFlight build 3.
-Only the variant with the class exception read Pink's 3.7 label. The
-procedure below is for reproduction, not approval for another run.
+Only the local variant with the class exception read Pink's 3.7 label.
+[Internal TestFlight build 4](hardware-validation-2026-12-25.md#testflight-build-4-on-pink)
+later passed with that exception. The procedure below is for read-only
+reproduction, not approval for another run or for installation.
 
 ## Matched Release comparison
 
@@ -109,7 +111,8 @@ codesign -d --entitlements - --xml "$app" | plutil -p -
 differ from the intended arm. Keep signing details private. For historical
 comparison, the installed beta was `/Applications/GuliKit Updater.app`,
 `net.qays.ControllerFirmwareUtility`, 0.1.0 (3), TestFlight Beta Distribution
-without the class exception. It is **not** the local Release control.
+without the class exception. [Build 4](fatfs-copy-prototype.md#installed-build-4)
+replaced it at the same path with the exception. Neither is the local Release control.
 
 Start this stream **before launch**. Keep the terminal output privately;
 the live kernel denial did not appear in the later historical query.
@@ -201,9 +204,9 @@ the comparison inconclusive. One pair cannot establish a reliability rate.
 - **Internal TestFlight:** the standard Release export retained [Claim USB
   Accessory](https://developer.apple.com/documentation/bundleresources/entitlements/com.apple.developer.accessory-access.usb).
   That allows an exclusive claim; it is not proof of access to the storage
-  interface. [Build 4's local export](fatfs-copy-prototype.md#internal-build-4-export-experiment)
-  also retained the class exception. No exception-bearing TestFlight
-  installation has been tested here.
+  interface. [Build 4's installed signature](fatfs-copy-prototype.md#installed-build-4)
+  also retained the class exception, and the installed app opened the
+  interface on Pink before and after a same-version reinstall.
 - **Mac App Store:** keeping the extra class exception out of Release is a
   project choice. It is class-scoped, not vendor-specific. Apple's [archived
   exception guidance](https://developer.apple.com/library/archive/documentation/Miscellaneous/Reference/EntitlementKeyReference/Chapters/AppSandboxTemporaryExceptionEntitlements.html)

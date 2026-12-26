@@ -1,4 +1,8 @@
-# Pink NS58: TestFlight denial and local Release comparison
+# Pink NS58: TestFlight builds 3 and 4 and the local Release comparison
+
+**[Internal TestFlight build 4 passed on Pink](#testflight-build-4-on-pink).**
+The signed beta with one additional USB interface permission inspected the
+controller, delivered one 3.7 reinstall and read 3.7 again after normal startup.
 
 **TestFlight build 3: two read-only attempts, two failures before any storage command.** On the
 second attachment the live kernel log explicitly denied the updater access
@@ -8,6 +12,8 @@ that run. It is not evidence that the controller rejected firmware.
 [Local Release results](#matched-local-release-results) · [Project status](maintainer-handoff.md) · [Earlier local builds](hardware-validation-2026-12-05.md) · [Reproduction](usb-inspection-plan.md)
 
 ## What was tested
+
+The first two attempts below refer to **build 3** only.
 
 - macOS 27.3 (26C62), arm64. The installed **Controller Firmware Utility**
   beta (app name **GuliKit Updater**) was 0.1.0 (3), signed by **TestFlight
@@ -121,3 +127,58 @@ configuration, timeout or disconnect failures.
 After the comparison, a separate [two-device registry check](model-identification.md#what-a-second-controller-could-tell-us)
 found the same updater serial on two simultaneously connected devices.
 Only Pink participated in the A/B inspections.
+
+## TestFlight build 4 on Pink
+
+December 25, 2026, PST (December 26 UTC). Same Mac, macOS 27.3 (26C62),
+arm64. Source `b7c18bc`, **Release** 0.1.0 (4), installed via internal
+TestFlight, not the local A/B apps. Verified the [installed signature and
+permissions](fatfs-copy-prototype.md#installed-build-4) and the sole running
+updater path. Evidence: live app and macOS logs, USB registry checks, UI
+and owner observations. No independent USB packet capture.
+
+### First attachment: inspection and one authorized reinstall
+
+The listener started empty, then saw one updater at the same USB location
+as the local pair. Already assigned; no menu change or confirmed Finder
+mount. An exclusive claim succeeded with configuration 1 already active.
+The owner allowed a new Removable Volumes prompt. The 85.58 s interface
+wait included consent: the interface opened about 1 ms after the grant,
+with bulk IN `0x82` and OUT `0x02`. No matching class denial was observed.
+
+READ CAPACITY returned 8 data bytes and 13 status bytes, success (command
+OUT inferred). At 23:24:54.954, the first inspection passed: **119 × 4,096
+bytes, FAT root label `GuliKit 3.7`, strict baseline true**. The same entry
+was still present over 57 s later. No file was selected during this read.
+
+The owner then confirmed Pink's physical **NS58** label and authorized one
+same-version reinstall. The 51,188-byte [pinned BIN](../README.md#firmware-sources)
+passed independent and in-app verification. Under the same claim, the app
+re-read 94,208 bytes. The [planner](../Sources/FatImageLab/NS58FatFsPlanner.swift)
+required equality of the prepared image and both buffers with the original
+planner before the [transaction](../Sources/FatImageLab/NS58InstallTransaction.swift)
+could send anything to storage.
+
+| Time (PST) | Observation |
+| --- | --- |
+| 23:28:10.358 | Plan verified; no fallback writer. |
+| 23:28:10.359–12.036 | Padded firmware, LBA 10, 53,248 bytes, acknowledged. |
+| 23:28:12.036–12.052 | FATs and first root sector, LBA 1, 12,288 bytes, acknowledged. Both acknowledgements within 1.809 s of transaction start. |
+| 23:28:14.506 | Disconnect callback 2.454 s after the final acknowledgement. The original physical entry was absent; the owner saw automatic power-off. |
+
+### Second attachment: read after normal startup
+
+The owner started Pink normally once and re-entered update mode. At
+23:29:07.451 a new USB entry appeared. Same app process, one fresh claim,
+configuration 1 still selected, interface opened in 0.9 ms. At 23:29:24.873
+the first read again returned **119 × 4,096, `GuliKit 3.7`, strict baseline
+true**. No detach for over 85 s. The app kept the verified file but cleared
+model confirmation and disabled reinstall. The earlier restart instruction
+remained visible even after the read; this is a UI follow-up.
+
+**Interpretation:** the class exception survived internal TestFlight and
+the USB path worked with it on Pink, consistent with the local comparison.
+Two first-try reads, one install, no resets or retries. This does not prove
+which flash pages changed, test a version upgrade or normal game input,
+measure reliability, or establish App Store acceptance. Stock Release did
+not gain the exception. Black was not part of this run.

@@ -6,14 +6,13 @@ tested Elves 2 (NS58) profile**. It does not upgrade an older controller or
 install on other models, including Elves 2 Pro (NS59). If yours already
 reports 3.7 and works normally, there's no need to reinstall.
 
-This is the [FatFs prototype](docs/fatfs-copy-prototype.md) with the guided UI
-used for internal TestFlight build 3. [Signing and export](docs/fatfs-copy-prototype.md#internal-testflight-signing-preflight) are separate from USB validation.
-Only local Debug has a documented firmware **write**. On macOS 27.3,
-[TestFlight build 3 failed both Pink NS58 inspections](docs/hardware-validation-2026-12-25.md).
-In a [matched local Release comparison](docs/hardware-validation-2026-12-25.md#matched-local-release-results),
-the stock build reproduced the USB interface denial. Adding one class
-exception let the second build **read** Pink's firmware (3.7). This was
-not a TestFlight fix or an installation. No reinstall is needed to diagnose it.
+[Internal TestFlight build 4 passed an end-to-end test on Pink](docs/hardware-validation-2026-12-25.md#testflight-build-4-on-pink)
+on macOS 27.3. Both writes were acknowledged, the controller powered itself
+off, and a fresh inspection after normal startup reported 3.7 again.
+This [FatFs build](docs/fatfs-copy-prototype.md#installed-build-4) used an
+additional USB interface permission. **Stock Release does not include it.**
+Build 3 and the [stock local control](docs/hardware-validation-2026-12-25.md#matched-local-release-results)
+failed at interface access. This is an internal test, not a public release.
 
 ## Start here
 

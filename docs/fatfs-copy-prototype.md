@@ -6,11 +6,10 @@ reconstructed NS58 disk. The final state matched the Windows and Linux
 captures except for timestamps. The intermediate writes matched neither
 host's command sequence. Do not flash a saved image.
 
-The GUI keeps those intermediate writes in RAM. One **local Debug** run
-delivered the two checked buffers to the NS58. Start with the
-[maintainer handoff](maintainer-handoff.md) and [December hardware
-timeline](hardware-validation-2026-12-05.md) for the successful transfer,
-failed inspections and [subsequent TestFlight denial](hardware-validation-2026-12-25.md).
+The GUI keeps those intermediate writes in RAM. Both [local Debug](hardware-validation-2026-12-05.md)
+and [internal TestFlight build 4](hardware-validation-2026-12-25.md#testflight-build-4-on-pink)
+delivered the two checked buffers to an NS58. See the
+[maintainer handoff](maintainer-handoff.md) for the build differences.
 
 ## What runs
 
@@ -194,7 +193,8 @@ An unsigned or development-signed archive alone does not pass that check.
 ### Internal build 4 export experiment
 
 December 25, 2026 (Mac clock), `b7c18bc`, Xcode 27.3 (27C47), macOS 27.3
-(26C62), arm64. **Local export only; no upload or installed beta test.**
+(26C62), arm64. This step tested the **local export**. See the
+[subsequent installed beta](#installed-build-4) separately.
 The [Pink A/B result](hardware-validation-2026-12-25.md#matched-local-release-results)
 motivated a separately signed internal candidate, 0.1.0 (4), with B's one
 additional class. No project default changed.
@@ -245,5 +245,20 @@ Keep raw output private. Results for this export:
   Apple's [macOS provisioning rules](https://developer.apple.com/documentation/technotes/tn3125-inside-code-signing-provisioning-profiles)
   for App Sandbox configuration. It does not imply approval. Check
   [Apple's exception reporting requirements](https://developer.apple.com/help/app-store-connect/reference/app-uploads/app-sandbox-information)
-  before submission. The next distinct evidence would be processing, the
-  installed TestFlight signature, then a separately authorized read on Pink.
+  before submission.
+
+### Installed build 4
+
+Later on December 25, Xcode exported the same archive again for an
+authorized internal-only upload. This does not establish byte identity
+with the local installer. Apple processed 0.1.0 (4) and TestFlight updated
+the sole internal tester's build 3. No external testing or App Store submission.
+
+Strict, deep verification of the installed **TestFlight Beta Distribution**
+app passed. Claim USB Accessory, standard USB, App Sandbox, hardened runtime
+and the single interface-class exception survived. No debugger entitlement.
+The only entitlement key difference from the local distribution export was
+`beta-reports-active`. No embedded profile was found in the installed copy;
+the profile checks above apply to the archive and export. The installed
+beta [completed Pink's hardware test](hardware-validation-2026-12-25.md#testflight-build-4-on-pink).
+Processing is not App Review approval of the exception.
