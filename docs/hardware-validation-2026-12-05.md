@@ -3,7 +3,8 @@
 **One guarded FatFs reinstall completed its USB transfer in local Debug.**
 Three local Release inspections stopped before reading storage. These are
 different results at different stages, not four attempts to flash. No
-TestFlight hardware test is established by this record.
+TestFlight hardware test is established by this record. For the later
+distributed build, see [December 25: Pink and the kernel denial](hardware-validation-2026-12-25.md).
 
 [Project handoff](maintainer-handoff.md) · [Next read-only test](usb-inspection-plan.md)
 

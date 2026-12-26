@@ -10,7 +10,7 @@ The GUI keeps those intermediate writes in RAM. One **local Debug** run
 delivered the two checked buffers to the NS58. Start with the
 [maintainer handoff](maintainer-handoff.md) and [December hardware
 timeline](hardware-validation-2026-12-05.md) for the successful transfer,
-failed inspections and the remaining TestFlight question.
+failed inspections and [subsequent TestFlight denial](hardware-validation-2026-12-25.md).
 
 ## What runs
 
@@ -159,8 +159,9 @@ Claim USB Accessory on this app under distribution signing.
 
 The internal 0.1.0 (3) export retained Claim USB Accessory in both the signed
 app and distribution profile. A December 12 signature check confirmed the
-installed TestFlight build was (3). Its ability to inspect the NS58 is still
-[unverified](usb-inspection-plan.md). Do not infer hardware access from signing.
+installed TestFlight build was (3). [Two subsequent inspections](hardware-validation-2026-12-25.md)
+claimed the device but failed before a storage command. Do not infer interface
+access from signing or a successful claim.
 
 The project defaults to build 2 and the export does not increment the build
 number. For a future candidate, explicitly set `NEXT_BUILD_NUMBER` to an

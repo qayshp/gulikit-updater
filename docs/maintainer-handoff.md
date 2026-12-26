@@ -1,9 +1,9 @@
 # NS58 updater: status and next work
 
-**Checkpoint: 2026-12-13. Last documented controller session: December 5.**
-Can the installed internal TestFlight app inspect the known Elves 2 without
-the Debug-only permission? **Unknown.** The next hardware check is a single
-ordinary read, not an install. No second unit has a documented result.
+**2026-12-25: TestFlight claimed Pink but could not open its storage interface.**
+The [second live trace](hardware-validation-2026-12-25.md) names the exact
+class denied by the sandbox. Next: [matched local Release A/B](usb-inspection-plan.md)
+on Pink, not another beta reinstall. No A/B hardware results yet.
 
 ## Resume in a new environment
 
@@ -34,7 +34,7 @@ ordinary read, not an install. No second unit has a documented result.
    Recheck those links for work in progress. Newer issues/PRs own task
    detail; this page records direction and evidence, not a second backlog.
 4. Use the [public baseline and task map](../CONTRIBUTING.md#establish-a-baseline).
-   For USB work read just the [December evidence](hardware-validation-2026-12-05.md)
+   For USB work read just the [TestFlight evidence](hardware-validation-2026-12-25.md)
    and [test plan](usb-inspection-plan.md) first. No chat, private device
    access, account change or previously granted permission carries over.
 
@@ -44,8 +44,8 @@ ordinary read, not an install. No second unit has a documented result.
 | --- | --- |
 | [November 15, handwritten planner](hardware-validation-2026-11-15.md), `087add3` | Local signed Debug, both writes acknowledged. Owner saw power-off. A first read overran; after a normal start and fresh attachment, 3.7 and the clean baseline returned. |
 | [December 5, FatFs](hardware-validation-2026-12-05.md), `fb36011` | Local signed Debug, same-version 3.7 reinstall. Both buffers matched, both writes acknowledged, physical entry gone ~2.46 s later. First follow-up read timed out; fresh read passed. No independent visual shutdown confirmation this time. |
-| Same December code, local Release | Exclusive claim worked on three attachments; interface creation failed **3/3**, before storage commands. The missing IOKit exception is a hypothesis, not a proved cause. Debug also had configuration and command failures. |
-| Installed software, checked December 13 | **Controller Firmware Utility** internal TestFlight 0.1.0 (3), app name **GuliKit Updater**. Signature verified; Claim, Sandbox and standard USB present, Debug class exception absent. Neither beta availability today nor USB access follows from inspecting a file. No public distribution verified. |
+| December 5, local Release | Exclusive claim worked on three attachments; interface creation failed **3/3**, before storage commands. No class-specific denial established for those three. |
+| [December 25, Pink](hardware-validation-2026-12-25.md), internal TestFlight 0.1.0 (3), macOS 27.3 | Same device claim success and interface failure on two attachments. First: Removable Volumes granted. Second: explicit sandbox denial for `AppleUSBHostFrameworkInterfaceClient`. No version read, no writes. Unknown whether Pink was the December 5 unit. |
 | Official catalog | 11 advisory records; [December 5 live results](firmware-version-checking.md#eleven-model-live-check--december-5-2026) had limited discovery for KK3 Bluetooth and KK2T main. A listed package is not an install profile. |
 
 Both transfers were **3.7 → 3.7**, not upgrades, flash-memory readbacks or
@@ -79,14 +79,12 @@ These are **proposed tests, not standing authorization**. Keep installation
 limited to the verified NS58 profile. No decision to change release
 permissions, publish a beta more widely or add a write target has been made.
 
-1. **Known unit first, with its owner.** Separately record normal-mode input
-   if available. Follow the [one-attempt TestFlight checklist](usb-inspection-plan.md).
-   Done means one [redacted record](usb-inspection-plan.md#run-record) of
-   build, handoff, last confirmed step, error or label/baseline, and any
-   delayed detach. A refusal is a result. Stop there.
-2. **Follow the evidence.** Only if interface creation still fails, propose
-   [matched local Release builds](usb-inspection-plan.md#only-if-the-interface-still-fails-matched-release-comparison).
-   Otherwise investigate the actual failed stage or monitor stability.
+1. **Use Pink for both arms.** Follow the [matched Release comparison](usb-inspection-plan.md#matched-release-comparison).
+   With separate approval, collect one [redacted record](usb-inspection-plan.md#run-record)
+   per variant on a fresh attachment. Preserve the live kernel messages.
+   No firmware, retries or resets. Leave Black out of this comparison.
+2. **Evaluate the remedy.** Compare interface open first, storage read second
+   and stability third. A local pass does not validate distribution signing.
    Don't conflate a [close/reopen ownership loss](accessoryaccess-close-only-result-2026-11-16.md)
    with physical disappearance. Choose a [distribution route](usb-inspection-plan.md#distribution-options)
    only after signed hardware evidence; packaging grants no USB permission.

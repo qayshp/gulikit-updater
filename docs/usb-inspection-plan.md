@@ -1,31 +1,55 @@
-# Next experiment: can TestFlight inspect the known NS58?
+# Next experiment: does the interface exception let Release inspect Pink?
 
-Proposed 2026-12-12 · [Handoff](maintainer-handoff.md) · [Observed runs](hardware-validation-2026-12-05.md)
+[Handoff](maintainer-handoff.md) · [TestFlight results](hardware-validation-2026-12-25.md) · [Earlier local builds](hardware-validation-2026-12-05.md)
 
-**Pending. No firmware needed.** First test the existing internal TestFlight
-build on the previously tested unit with one ordinary inspection. A reader
-can prepare the evidence checklist now; wait for the owner and the device
-before performing a hardware step. Don't substitute another unit or build
-without recording that the question has changed.
+**Hardware comparison pending. No firmware needed.** TestFlight build 3
+failed twice on Pink; a live kernel denial on the second run identified
+the blocked class. Test the proposed remedy locally. Preparing signed
+builds does not authorize launching, connecting, resetting or writing.
+
+## Matched Release comparison
+
+Use the same source revision, Mac, Apple Development identity and profile,
+bundle ID, Release optimization, hardened runtime and instrumentation.
+Keep the stock Release target unchanged. Put the products in separate
+private folders outside the checkout and synced storage.
+
+| Local arm | Actual signed permissions |
+| --- | --- |
+| A (control) | [Stock Release](../Config/GuliKitUpdater.entitlements): sandbox, standard USB and Claim USB Accessory; no temporary class exception. |
+| B (treatment) | A plus only `com.apple.security.temporary-exception.iokit-user-client-class` with the one-element array `AppleUSBHostFrameworkInterfaceClient`. |
+
+Build the **NativeUpdater** scheme in **Release**, not the Debug helper.
+The [Debug entitlement file](../Config/GuliKitUpdater-Debug.entitlements)
+currently supplies this single extra key; verify that difference before
+using it as a local signing override. Check both final signatures, compare
+all signed entitlement keys and values, embedded profiles and executable
+code excluding signatures. Record commit, Xcode, actual build number and a
+local fingerprint per arm. Do not install over the beta or upload either arm.
+
+With the owner's agreement, test A then B, **one ordinary inspection per
+fresh physical attachment**. Same Pink NS58, cable, adapter, port and
+handoff. If macOS assigns the app directly as in the Pink observations,
+record that separately from a verified Mac-first mount. Pick the same
+procedure for both arms in advance. Do not cycle ownership to force a match.
+If initial states differ, keep the observations but mark the pair inconclusive.
 
 ## Before attaching anything
 
 1. Record the macOS version/build, app version **and build**, signing channel,
-   physical unit alias (A or B), cable/adapter/port and whether the Mac is
+   physical unit alias (Pink), build arm (A or B), cable/adapter/port and whether the Mac is
    unlocked. Use a known NS58, not NS59. If checking normal console input,
    do so separately in normal mode; record whether buttons and sticks work.
-2. Verify the exact app. The December target is internal **0.1.0 (3)**,
-   not local Debug (2) or the local Release archive (3). Check that the
-   installed beta is still available and launchable. If the build has changed
-   or expired, record that rather than silently using another binary.
+2. Verify the exact signed app against its local build record. All copies
+   share a name and bundle ID; the version alone cannot identify an arm.
 3. Quit other copies and repro apps normally **only when idle**. Start a
    local log stream before launching the chosen copy. Check the actual
    running path; opening by app name alone can select a different copy.
 
-For the installed TestFlight copy in its usual location:
+Set `app` to the exact absolute path of the chosen local bundle first:
 
 ```sh
-app="/Applications/GuliKit Updater.app"
+: "${app:?Set the verified local arm path first}"
 plutil -extract CFBundleIdentifier raw "$app/Contents/Info.plist"
 plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist"
 plutil -extract CFBundleVersion raw "$app/Contents/Info.plist"
@@ -34,29 +58,32 @@ codesign -dv --verbose=4 "$app"
 codesign -d --entitlements - --xml "$app" | plutil -p -
 ```
 
-**Stop before attaching** if signature verification fails or the copy isn't
-the intended TestFlight build: `net.qays.ControllerFirmwareUtility`, 0.1.0 (3),
-TestFlight distribution signing, App Sandbox, USB device access, Claim USB
-Accessory and **no** temporary IOKit class exception. Check the signed app,
-not just the filename or Xcode configuration. Keep the first failure output
-and signing details private.
+**Stop before attaching** if identity, path, signature, CDHash or permissions
+differ from the intended arm. Keep signing details private. For historical
+comparison, the installed beta was `/Applications/GuliKit Updater.app`,
+`net.qays.ControllerFirmwareUtility`, 0.1.0 (3), TestFlight Beta Distribution
+without the class exception. It is **not** the local Release control.
+
+Start this stream **before launch**. Keep the terminal output privately;
+the live kernel denial did not appear in the later historical query.
 
 ```sh
 /usr/bin/log stream --style compact --level info \
-  --predicate 'subsystem == "net.qays.ControllerFirmwareUtility"'
+  --predicate 'subsystem == "net.qays.ControllerFirmwareUtility" OR (process == "GuliKit Updater" AND senderImagePath CONTAINS[c] "IOUSBHost") OR (subsystem == "com.apple.sandbox.reporting" AND (eventMessage CONTAINS[c] "GuliKit Updater" OR eventMessage CONTAINS[c] "AppleUSBHostFrameworkInterfaceClient")) OR (process == "sandboxd" AND eventMessage CONTAINS[c] "RemovableVolumes" AND eventMessage CONTAINS[c] "GuliKit Updater")'
 ```
 
-With the stream running, launch the verified copy from Applications before
-connecting the controller. In another Terminal window check the running path:
+With the stream running and launch authorized, open the exact verified
+bundle before connecting the controller. Check the running path and wait
+for listener registration with zero candidates:
 
 ```sh
 ps -Aww -o pid=,comm= | awk '/\/Contents\/MacOS\/GuliKit Updater$/ {print}'
 ```
 
 **Stop unless there is one matching process** and its path is
-`/Applications/GuliKit Updater.app/Contents/MacOS/GuliKit Updater` for the
-copy checked above. The log subsystem is shared across prototype builds;
-correlate events to that process ID locally. A path alone isn't proof of
+`$app/Contents/MacOS/GuliKit Updater` for the copy checked above. Correlate
+the PID named in the kernel message with the app PID and compare the
+worker thread to the IOUSBHost failure. A path alone isn't proof of
 signing. Don't publish process listings.
 
 Keep the stream running until the observation is over; stop with Control-C.
@@ -68,22 +95,26 @@ example, a valid capacity response and status imply the command went out,
 but the successful command wrapper's OUT byte count isn't separately logged.
 Record inferred success as such; don't invent a measured byte count.
 
-## One Mac-first inspection
+## One inspection per arm
 
 1. Keep the Mac awake and unlocked. Keep only the target controller connected
    for this test. With a data cable attached, press rear **OFF**, then hold
    **Setting** (gear), press **Home**, and release Setting.
-2. In the macOS USB menu choose **Gulikit → Use with this Mac** if needed.
+2. For a Mac-first run, choose **Gulikit → Use with this Mac** if needed.
    Wait for the small updater volume (often **NO NAME**) to appear in Finder.
    Do not identify it by name alone, copy files, repair it or eject it. If it
    never appears, stop and record **native initialization not established**.
-3. Choose **Gulikit → Use with GuliKit Updater**. With exactly one expected
+   For a planned direct run, skip the mount step and record mount unknown.
+3. Choose **Gulikit → Use with GuliKit Updater** unless already assigned.
+   With exactly one expected
    candidate and no firmware selected, click **Inspect Controller** once.
    If the app blocks the session or identity is uncertain, stop. Don't change
    the serial check or clear saved recovery state.
 4. Record claim, configuration selected vs. skipped, interface/pipe open,
-   READ CAPACITY command and response, root label and strict baseline. After
-   success, leave it untouched for 30 seconds to catch a delayed disconnect.
+   READ CAPACITY command and response, root label and strict baseline. Save
+   **Help → Copy Support Summary** immediately; a detach clears the active
+   version and baseline. Paste privately before copying again. After success,
+   leave the controller untouched for 30 seconds to catch a delayed disconnect.
    This is an observation window, not proof of permanent stability.
 5. Copy **Diagnostics… → Copy Support Summary** before quitting. Record any
    detach and whether the original physical USB entry was still present.
@@ -110,19 +141,9 @@ bookkeeping while mounting. This is not passive packet capture.
 | Read passed; disconnect followed | Physical entry still present suggests ownership loss. Entry absent means USB disappeared, not why. Keep both results. |
 | Read passed and held | That specific build and handoff worked once. If no exception was present, it disproves a blanket “always required” assertion for this path. It does not validate writes. |
 
-### Only if the interface still fails: matched Release comparison
-
-Propose two **local**, sandboxed, development-signed Release variants at
-the same commit, with identical build settings, profile, identity and
-instrumentation. A uses the normal Release entitlements. B adds only
-`com.apple.security.temporary-exception.iokit-user-client-class` with the
-single value `AppleUSBHostFrameworkInterfaceClient`. Verify the signed
-entitlement difference; don't switch to Debug or change the shipping defaults.
-Use the same Mac, unit, cable, port and Mac-first procedure, **a fresh physical
-attachment per variant**, one inspection each, with separate authorization.
-
-If A consistently stops at interface creation and B opens it under matched
-conditions, that supports a class-permission explanation. If both open, focus
+If A gets the named denial and B opens interface 3 under matched conditions,
+that supports the remedy for this local path, even if a later read fails.
+Record capacity, label, baseline and stability separately. If both open, focus
 on the handoff or differences between local and distributed signing. If both
 fail, compare the first failed stage before interpreting the result. A mismatch
 in initial state, or a failure before either reaches interface open, makes
@@ -158,6 +179,7 @@ App version/build, signing channel, source revision if known:
 Claim / sandbox / USB / class exception (yes, no, unknown):
 Unit alias and physical label; same cable/adapter/port as control?:
 Fresh attachment? Mac-first mount observed?:
+Live sandbox denial and class? Matched app PID/thread? Volume prompt and outcome?:
 Claim → configuration (selected/skipped/unknown) → interface/pipe results:
 Capacity command OUT / data IN / status; exact failure code and byte count:
 Root label; strict baseline result; observation duration:

@@ -8,8 +8,10 @@ reports 3.7 and works normally, there's no need to reinstall.
 
 This is the [FatFs prototype](docs/fatfs-copy-prototype.md) with the guided UI
 used for internal TestFlight build 3. [Signing and export](docs/fatfs-copy-prototype.md#internal-testflight-signing-preflight) are separate from USB validation.
-Only local Debug has a documented working USB transfer. TestFlight
-distribution does not establish hardware access.
+Only local Debug has a documented working USB transfer. On macOS 27.3,
+[TestFlight build 3 failed both Pink NS58 inspections](docs/hardware-validation-2026-12-25.md).
+The Mac granted exclusive access but blocked opening the storage interface
+on the second attempt. Reinstalling firmware is not a fix for this.
 
 ## Start here
 
@@ -18,8 +20,8 @@ distribution does not establish hardware access.
 - **Picking up development?** Read [status, priorities and how to resume](docs/maintainer-handoff.md),
   then [build, test and contribute](CONTRIBUTING.md). [AGENTS.md](AGENTS.md)
   is a short project brief for coding agents.
-- **Investigating USB?** Start with the [run comparison](docs/hardware-validation-2026-12-05.md)
-  and [pending read-only test](docs/usb-inspection-plan.md). No reinstall
+- **Investigating USB?** Start with the [sandbox denial](docs/hardware-validation-2026-12-25.md)
+  and [local Release A/B plan](docs/usb-inspection-plan.md). No reinstall
   is needed for diagnosis.
 - **Have a base ES?** See the optional [snapshot request](docs/es-updater-snapshot-request.md)
   for macOS, Linux and Windows. Measurements alone help.
@@ -73,7 +75,7 @@ only the expected BIN into memory, and checks its hash again.
 
 ## Hardware experiment
 
-For the TestFlight experiment, follow the [read-only test plan](docs/usb-inspection-plan.md).
+For the local Release comparison, follow the [read-only test plan](docs/usb-inspection-plan.md).
 **Stop after inspection.** The separate reinstall instructions below are
 only for an intentional, authorized same-version experiment.
 
