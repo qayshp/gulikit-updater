@@ -3,7 +3,8 @@
 **2026-12-25: TestFlight claimed Pink but could not open its storage interface.**
 The [second live trace](hardware-validation-2026-12-25.md) names the exact
 class denied by the sandbox. Next: [matched local Release A/B](usb-inspection-plan.md)
-on Pink, not another beta reinstall. No A/B hardware results yet.
+on Pink, not another beta reinstall. Both local builds are prepared and
+[verified offline](usb-inspection-plan.md#local-pair-preflight). Neither has been tested on hardware.
 
 ## Resume in a new environment
 

@@ -34,6 +34,53 @@ record that separately from a verified Mac-first mount. Pick the same
 procedure for both arms in advance. Do not cycle ownership to force a match.
 If initial states differ, keep the observations but mark the pair inconclusive.
 
+### Local pair preflight
+
+December 25, 2026 (Mac clock), commit `b199d99`, macOS 27.3 (26C62),
+Xcode 27.3 (27C47), arm64. **Both local Release apps are 0.1.0 (2)**,
+not TestFlight 2 or 3. No launch or hardware test of either variant yet.
+
+- Strict signature verification passed on both. Same Apple Development leaf
+  certificate, designated requirement, hardened runtime, byte-identical
+  embedded profile with Claim USB Accessory, and identical resources.
+  Disposable copies of the executables compared byte-for-byte equal after
+  signature removal. Neither staged app was stripped.
+- Eight signed permissions/identity fields matched, including Claim, sandbox,
+  standard USB and development `get-task-allow`. B added only the named class
+  exception. This isolates the local signing change, not all differences
+  between development and TestFlight. All 173 Swift tests passed with
+  [private fixtures](../CONTRIBUTING.md#saved-files-and-optional-checks).
+- Reproduction with an authorized, already provisioned Mac: from the repo
+  root choose a fresh private folder outside synced storage. Let the target
+  select development signing. Forcing a workspace-wide signing identity also
+  tried to sign ZIPFoundation's resource bundle and failed. No provisioning
+  updates, archive or distribution required.
+
+```sh
+(
+  set -eu
+  pair=$(mktemp -d)
+  printf 'Temporary build folder: %s\n' "$pair"
+  for arm in A B; do
+    set --
+    if [ "$arm" = B ]; then
+      set -- CODE_SIGN_ENTITLEMENTS=Config/GuliKitUpdater-Debug.entitlements
+    fi
+    xcodebuild -project GuliKitUpdater.xcodeproj -scheme NativeUpdater \
+      -configuration Release -destination 'platform=macOS,arch=arm64' \
+      -derivedDataPath "$pair/DD" -disableAutomaticPackageResolution \
+      -skipPackageUpdates "$@" build
+    ditto "$pair/DD/Build/Products/Release/GuliKit Updater.app" \
+      "$pair/$arm/GuliKit Updater.app"
+    codesign --verify --strict --deep "$pair/$arm/GuliKit Updater.app"
+  done
+)
+```
+
+Use the **A** and **B** copies only; the shared build output changes on
+the second invocation. The commands stage and check signatures, not the
+full comparison above. Recheck fingerprints and permissions before use.
+
 ## Before attaching anything
 
 1. Record the macOS version/build, app version **and build**, signing channel,
