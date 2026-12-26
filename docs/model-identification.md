@@ -49,6 +49,11 @@ It cannot tell which port held which color or establish Black's firmware,
 storage layout or normal-mode identity. The serial is **not unique to one
 unit**. We don't know whether all NS58s share it or other models reuse it.
 
+Later, [separate TestFlight inspections](hardware-validation-2026-12-25.md#testflight-build-4-on-black)
+showed the same 3.7 label, capacity and strict installation baseline on both
+owner-identified NS58s. Neither the label nor a passing baseline distinguishes
+the two. A new USB entry establishes a fresh attachment, not a unit identity.
+
 For any future authorized app inspection, attach just one unit at a time.
 Use physical labels and owner aliases, not serials, to record which one.
 The [app](../Sources/GuliKitUpdater/App.swift) counts candidates by registry

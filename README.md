@@ -6,9 +6,11 @@ tested Elves 2 (NS58) profile**. It does not upgrade an older controller or
 install on other models, including Elves 2 Pro (NS59). If yours already
 reports 3.7 and works normally, there's no need to reinstall.
 
-[Internal TestFlight build 4 passed an end-to-end test on Pink](docs/hardware-validation-2026-12-25.md#testflight-build-4-on-pink)
-on macOS 27.3. Both writes were acknowledged, the controller powered itself
-off, and a fresh inspection after normal startup reported 3.7 again.
+Internal TestFlight build 4 passed on two NS58 units,
+[Pink](docs/hardware-validation-2026-12-25.md#testflight-build-4-on-pink) and
+[Black](docs/hardware-validation-2026-12-25.md#testflight-build-4-on-black),
+on one Mac running macOS 27.3. Each acknowledged both writes, powered itself
+off, and reported 3.7 again after normal startup.
 This [FatFs build](docs/fatfs-copy-prototype.md#installed-build-4) used an
 additional USB interface permission. **Stock Release does not include it.**
 Build 3 and the [stock local control](docs/hardware-validation-2026-12-25.md#matched-local-release-results)

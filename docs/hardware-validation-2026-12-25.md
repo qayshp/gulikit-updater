@@ -1,8 +1,9 @@
-# Pink NS58: TestFlight builds 3 and 4 and the local Release comparison
+# NS58: TestFlight builds 3 and 4 and the local Release comparison
 
-**[Internal TestFlight build 4 passed on Pink](#testflight-build-4-on-pink).**
+**Internal TestFlight build 4 passed on [Pink](#testflight-build-4-on-pink)
+and [Black](#testflight-build-4-on-black), tested separately.**
 The signed beta with one additional USB interface permission inspected the
-controller, delivered one 3.7 reinstall and read 3.7 again after normal startup.
+controllers, delivered one 3.7 reinstall per unit and read 3.7 again after normal startup.
 
 **TestFlight build 3: two read-only attempts, two failures before any storage command.** On the
 second attachment the live kernel log explicitly denied the updater access
@@ -182,3 +183,37 @@ Two first-try reads, one install, no resets or retries. This does not prove
 which flash pages changed, test a version upgrade or normal game input,
 measure reliability, or establish App Store acceptance. Stock Release did
 not gain the exception. Black was not part of this run.
+
+## TestFlight build 4 on Black
+
+Later December 25 PST, same Mac and verified installed beta as Pink
+(`b7c18bc`, 0.1.0 build 4). The owner confirmed Black's rear **NS58** label
+and authorized one reinstall. Fresh app launch with live logging, no file
+selected, zero candidates then one at a different USB location. Already
+assigned, no confirmed Finder mount. This is a second physical unit, not a
+matched cable/port comparison. The shared serial cannot distinguish them.
+
+| Stage (PST) | Evidence |
+| --- | --- |
+| First attachment | Claim at 23:36:00.777. Removable Volumes grant logged, no new prompt or class denial observed. Interface opened in 7.8 ms. Read passed at 23:36:00.902 and held over 30 s. |
+| Same claim, one reinstall | Independently checked the same pinned BIN; app verified import. The 94,208-byte re-read and FatFs parity check passed. Firmware (LBA 10, 53,248 bytes) acknowledged at 23:37:13.012; metadata (LBA 1, 12,288 bytes) at 23:37:13.028. Total 1.809 s from transaction start. |
+| Shutdown | Disconnect callback at 23:37:15.483, 2.455 s after the final acknowledgement. Original physical entry gone. Owner observed automatic power-off, started Black normally and re-entered update mode. |
+| Fresh attachment | New USB entry, same app process. Claim at 23:37:59.563, interface opened in 0.5 ms. Read passed at 23:37:59.682. Same entry still present at 23:38:30. Reinstall disabled, physical confirmation cleared; stale restart guidance reproduced. |
+
+Both first-try inspections skipped redundant configuration 1, opened bulk
+IN `0x82` / OUT `0x02`, and received 8 capacity bytes and 13 status bytes
+(success; command OUT inferred). Both returned **119 × 4,096 bytes,
+`GuliKit 3.7`, strict baseline true**. No resets, retries or additional writes.
+
+### Comparing the two transfers
+
+The firmware buffer hashes matched each other and the [Linux reference](fatfs-copy-prototype.md#ns58-evidence).
+The metadata hashes differed. An offline check reproduced both logged hashes
+from the same Linux FATs and final root sector by setting only the short
+entry timestamps as in the [comparison script](../scripts/compare-fatfs-capture.py).
+Use the local planning times 23:28:10 and 23:37:11 on December 25, 2026,
+with FAT's two-second resolution instead of the script's fixed clock.
+Only four bytes differed between the reconstructions: creation and modification
+times. These are app-side buffer comparisons, not new USB captures. Two
+same-version tests on one Mac do not establish reliability across Macs,
+flash contents, game input, older firmware support or compatibility with other models.
