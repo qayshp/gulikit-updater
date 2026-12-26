@@ -201,8 +201,9 @@ the comparison inconclusive. One pair cannot establish a reliability rate.
 - **Internal TestFlight:** the standard Release export retained [Claim USB
   Accessory](https://developer.apple.com/documentation/bundleresources/entitlements/com.apple.developer.accessory-access.usb).
   That allows an exclusive claim; it is not proof of access to the storage
-  interface. A local export and an installed TestFlight app are separate
-  checks. No exception-bearing TestFlight installation has been tested here.
+  interface. [Build 4's local export](fatfs-copy-prototype.md#internal-build-4-export-experiment)
+  also retained the class exception. No exception-bearing TestFlight
+  installation has been tested here.
 - **Mac App Store:** keeping the extra class exception out of Release is a
   project choice. It is class-scoped, not vendor-specific. Apple's [archived
   exception guidance](https://developer.apple.com/library/archive/documentation/Miscellaneous/Reference/EntitlementKeyReference/Chapters/AppSandboxTemporaryExceptionEntitlements.html)

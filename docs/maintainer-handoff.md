@@ -2,8 +2,9 @@
 
 **2026-12-25: [Local Release B read Pink's 3.7 label](hardware-validation-2026-12-25.md#matched-local-release-results).**
 Stock A reproduced the TestFlight interface denial. B added one IOKit
-class exception. Next: verify both USB permissions in a separate local
-internal TestFlight export. This is not an upload or an installed beta test.
+class exception. [Internal build 4](fatfs-copy-prototype.md#internal-build-4-export-experiment)
+retained both permissions in the local Apple Distribution export. **Not
+uploaded.** TestFlight processing and installed behavior remain unknown.
 
 ## Resume in a new environment
 
@@ -81,9 +82,10 @@ These are **proposed tests, not standing authorization**. Keep installation
 limited to the verified NS58 profile. No decision to change release
 permissions, publish a beta more widely or add a write target has been made.
 
-1. **Distribution preflight.** Check an internal-only Release export with B's
-   exception, without changing stock Release. Verify the actual packaged
-   signature, Claim authorization and exact exception. Stop before uploading.
+1. **Distribution decision.** The [local preflight](fatfs-copy-prototype.md#internal-build-4-export-experiment)
+   passed for 0.1.0 (4), source `b7c18bc`. Keep stock Release unchanged.
+   Before any separately approved upload, recheck the exact artifact, build
+   number availability, exception reporting requirements and intended audience.
 2. **If separately approved and distributed**, check the installed beta's
    signature, then [inspect Pink once](usb-inspection-plan.md#one-inspection-per-arm)
    on a fresh attachment. Compare interface open, read and stability in order.

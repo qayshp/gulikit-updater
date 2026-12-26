@@ -182,11 +182,68 @@ xcodebuild -exportArchive \
   -exportOptionsPlist Config/TestFlightInternalExport.plist
 ```
 
-These commands do not request automatic provisioning changes. The export
+These are the **stock Release** commands. They do not request automatic provisioning changes. The export
 options use `destination=export`, not `upload`. Before any upload, verify
 the exported app's strict signature and distribution identity, match its
 application identifier and team to its embedded distribution profile, and
 confirm `com.apple.developer.accessory-access.usb = true` in **both** the
 signed app and that profile. App Sandbox and standard USB access must remain
-enabled, and the Debug IOKit exception must be absent. An unsigned or
-development-signed archive does not pass that check.
+enabled, and the temporary IOKit exception must be absent for **stock** builds.
+An unsigned or development-signed archive alone does not pass that check.
+
+### Internal build 4 export experiment
+
+December 25, 2026 (Mac clock), `b7c18bc`, Xcode 27.3 (27C47), macOS 27.3
+(26C62), arm64. **Local export only; no upload or installed beta test.**
+The [Pink A/B result](hardware-validation-2026-12-25.md#matched-local-release-results)
+motivated a separately signed internal candidate, 0.1.0 (4), with B's one
+additional class. No project default changed.
+
+To reproduce on an authorized, already provisioned Mac, use the stock
+procedure above with a fresh build number. Verify the entitlement files
+differ only by the expected class. Add
+`CODE_SIGN_ENTITLEMENTS=Config/GuliKitUpdater-Debug.entitlements` to the
+**archive** invocation, keeping `-configuration Release`. The file name
+doesn't select the build configuration. This run used fresh DerivedData,
+`-disableAutomaticPackageResolution -skipPackageUpdates` and the pinned
+packages. Keep the export destination local and internal testing only.
+
+Inspect the **exported payload** without installing it, using the private
+`build_path` from the export procedure and a new expansion directory:
+
+```sh
+(
+  set -eu
+  : "${build_path:?Set the private build directory first}"
+  export_dir="$build_path/ControllerFirmwareUtility-Internal"
+  pkg="$export_dir/GuliKit Updater.pkg"
+  plutil -p "$export_dir/ExportOptions.plist"
+  pkgutil --check-signature "$pkg"
+  pkgutil --expand-full "$pkg" "$build_path/Expanded"
+  app="$build_path/Expanded/net.qays.ControllerFirmwareUtility.pkg/Payload/GuliKit Updater.app"
+  codesign --verify --deep --strict "$app"
+  codesign -dvvv "$app"
+  codesign -d --entitlements - --xml "$app" | plutil -p -
+  security cms -D -i "$app/Contents/embedded.provisionprofile" | plutil -extract Entitlements xml1 -o - - | plutil -p -
+)
+```
+
+Keep raw output private. Results for this export:
+
+- `app-store-connect`, `destination=export`, internal testing only, no automatic
+  build increment. The installer certificate chain matched build 3's. The
+  app inside the package passed strict verification and was signed by **Apple
+  Distribution**, not the archive's Apple Development identity. App ID and
+  team matched the unexpired distribution profile. Sandbox, standard USB and
+  hardened runtime remained enabled; no debugger entitlement.
+- **Claim USB Accessory** was true in both app signatures and both embedded
+  profiles. Both signatures also contained
+  `com.apple.security.temporary-exception.iokit-user-client-class` with exactly
+  one entry, `AppleUSBHostFrameworkInterfaceClient`. It was the **only**
+  signed entitlement difference from the locally exported build 3 app.
+- Neither profile separately listed the exception. That is consistent with
+  Apple's [macOS provisioning rules](https://developer.apple.com/documentation/technotes/tn3125-inside-code-signing-provisioning-profiles)
+  for App Sandbox configuration. It does not imply approval. Check
+  [Apple's exception reporting requirements](https://developer.apple.com/help/app-store-connect/reference/app-uploads/app-sandbox-information)
+  before submission. The next distinct evidence would be processing, the
+  installed TestFlight signature, then a separately authorized read on Pink.
