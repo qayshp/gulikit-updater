@@ -106,8 +106,16 @@ only for an intentional, authorized same-version experiment.
 3. Keep the Mac awake and the controller connected. The app validates two
    USB writes and waits up to 60 seconds for the original USB entry to disappear.
    An app detach alone is not confirmation. Record whether the controller
-   powers itself off. If it does, start it normally once, check game input,
-   then return to update mode for a fresh inspection.
+   powers itself off. If it does, leave the app open, start the controller
+   normally once, check game input, then return to update mode. Keep only
+   that controller connected and click **Inspect Controller** once.
+
+In the current source, a fresh read of 3.7 with the expected disk layout
+replaces the restart prompt with **Firmware version verified: 3.7**.
+You’re done. You don’t need to check the model box again or reinstall.
+This verifies the version reported by the connected controller, not its
+identity or the contents of flash memory. [TestFlight build 4](docs/hardware-validation-2026-12-25.md#testflight-build-4-on-black)
+predates this UI fix and can still show the restart prompt after a good read.
 
 There is no automatic retry. Each attempted transfer consumes that session.
 If completion is uncertain, preserve the diagnostics and stop; do not repeat

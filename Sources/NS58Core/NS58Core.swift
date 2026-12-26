@@ -26,7 +26,8 @@ public enum NS58Constants {
     public static let firmwareStartCluster = 5
     public static let firmwareClusterCount = 13
     public static let rootDirectoryLBA = 3
-    public static let expectedVolumeLabel = "GuliKit 3.7"
+    public static let expectedVersion = "3.7"
+    public static let expectedVolumeLabel = "GuliKit \(expectedVersion)"
     public static let expectedBootLabel = "NO NAME    "
     public static let shortName = Array("NS58_E~1BIN".utf8)
 }

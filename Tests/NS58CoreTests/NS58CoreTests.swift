@@ -232,6 +232,38 @@ struct NS58CoreTests {
         )
     }
 
+    @Test func followUpUsesTheNewDiskReadNotTheStagedFirmware() throws {
+        let root = NS58Constants.rootDirectoryLBA * NS58Constants.bytesPerSector
+        let clean = Data(makeBaseline().prefix(NS58SavedImage.minimumPlanByteCount))
+        var older = clean
+        older.replaceSubrange(root..<(root + 11), with: "GuliKit 2.5".utf8)
+        var unknown = clean
+        unknown.replaceSubrange(root..<(root + 11), with: "NO NAME    ".utf8)
+        var occupied = clean
+        occupied[root + 128] = 0x41
+
+        let cases: [(Data, NS58InstallOutcome.VersionCheck)] = [
+            (clean, .verified("3.7")), (older, .different("2.5")),
+            (unknown, .unrecognized), (occupied, .unexpectedLayout)
+        ]
+        for (image, expected) in cases {
+            let observation = try NS58VersionProbe.inspect(image)
+            let baseline = try? NS58FAT12.inspectBaseline(image)
+            let generation = UUID()
+            var outcome = NS58InstallOutcome.afterAcknowledgedWrites(registryID: 1, disappeared: true)
+            outcome.acceptInspection(registryID: 2, generation: generation, candidateCount: 1,
+                version: observation.version, baselineMatched: baseline != nil)
+            let check = try #require(outcome.check(for: generation))
+            #expect(check == expected)
+            if let version = observation.version { #expect(check.headline.contains(version)) }
+            if baseline == nil {
+                #expect(check.completion == nil)
+                #expect(!check.headline.contains("verified"))
+            }
+            #expect(outcome.message() == nil)
+        }
+    }
+
     private func makeBaseline(capturedRoot: Data? = nil) -> Data {
         var image = Data(
             repeating: 0,

@@ -7,6 +7,9 @@ The [installed beta](fatfs-copy-prototype.md#installed-build-4) retained
 Claim USB Accessory and the single IOKit class exception from local B.
 Stock Release lacks the exception. This was an internal test, not App Review.
 
+**Source after `a84042a`:** the [follow-up version check](../README.md#reinstall-on-the-validated-profile-only)
+now replaces build 4’s stale restart message. Tested offline, not distributed.
+
 ## Resume in a new environment
 
 1. Start in [qayshp/gulikit-updater](https://github.com/qayshp/gulikit-updater).
@@ -61,6 +64,20 @@ are different checks.
 
 ### Offline verification
 
+December 25, 2026 (PST), post-install guidance change based on `a84042a`,
+arm64 macOS 27.3, Xcode 27.3, Swift 6.4.4: SwiftPM build, 178 tests with
+[fixtures](../CONTRIBUTING.md#saved-files-and-optional-checks) (zero skips or
+failures), 11 bundled records and unsigned NativeUpdater Debug and Release
+builds passed. No GUI launch or USB test of this change.
+
+[NS58InstallOutcome](../Sources/NS58Core/NS58InstallOutcome.swift) tracks
+an acknowledged transfer with physical disappearance in memory. The next
+accepted single-controller read must use a different USB registry entry.
+Only a matching version and strict baseline yield verification, scoped to
+that active attachment. Do not infer a normal boot, unit identity or flash
+contents. Run `swift test --filter 'NS58InstallOutcomeTests|followUpUsesTheNewDiskReadNotTheStagedFirmware'`
+for the presentation and synthetic FAT cases, without private fixtures.
+
 December 13, arm64 macOS 27.2.1, Xcode 27.2, Swift 6.4.2. Both checkouts
 passed SwiftPM builds, the unsigned NativeUpdater Xcode build and the
 bundled catalog check (11 records). Seven tests skipped by
@@ -85,10 +102,10 @@ These are **proposed tests, not standing authorization**. Keep installation
 limited to the verified NS58 profile. No decision to change release
 permissions, publish a beta more widely or add a write target has been made.
 
-1. **User guidance.** Both units still showed restart instructions after a
-   successful post-boot read. Test offline that a fresh read replaces stale
-   guidance with the reported version. A disconnect alone isn't verification;
-   don't infer which controller returned from the shared serial.
+1. **Verify the UI on a future authorized run.** On a build containing the
+   fix, confirm the fresh inspection shows the verified version in step 1
+   and no further action in step 3, with model confirmation cleared and
+   reinstall disabled. Do not repeat a transfer solely to test the wording.
 2. **Distribution and independent controls.** Review [distribution options](usb-inspection-plan.md#distribution-options)
    before changing stock signing. A [spare drive control](usb-flash-drive-repro.md)
    could test [close/reopen ownership loss](accessoryaccess-close-only-result-2026-11-16.md),

@@ -128,7 +128,7 @@ private final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
         #endif
     }()
     private var firmwareMessage: String?
-    private var installOutcome: String?
+    private var installOutcome = NS58InstallOutcome.none
     private var listenerFailure = false
     private lazy var catalog = FirmwareCatalogWindowController { [weak self] message in self?.log(message) }
 
@@ -410,7 +410,7 @@ private final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
         } else if firmwareAction == .importing {
             firmwareMessage = "Couldn’t verify a firmware file. Import the official Elves 2 (NS58) 3.7 ZIP or BIN. Nothing was written to the controller."
         } else if usbOperation == .installation {
-            installOutcome = "Update not confirmed. Don’t retry in the same session. Check whether the controller starts normally, then use Diagnostics to copy a support summary."
+            installOutcome = .notice("Update not confirmed. Don’t retry in the same session. Check whether the controller starts normally, then use Diagnostics to copy a support summary.")
         }
         usbOperation = nil; operationRegistryID = nil; firmwareAction = nil; busy = false
         log("ERROR: \(error)"); refreshButtons()
@@ -418,6 +418,9 @@ private final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
     func refreshButtons() {
         let candidate = accessories.count == 1 ? accessories.values.first : nil
         let recoveryReason = candidate.flatMap { safety.reason(for: $0.registryID) }
+        let currentGeneration = candidate.flatMap { attachments.generation(for: $0.registryID) }
+        let versionCheck = currentGeneration == session?.attachmentGeneration
+            ? installOutcome.check(for: currentGeneration) : nil
         inspectButton.isEnabled = candidate.map {
             safety.canInspect(registryID: $0.registryID, busy: busy, hasClaim: session != nil,
                 candidateCount: accessories.count, previouslyWrote: writingRegistryID == $0.registryID)
@@ -459,6 +462,9 @@ private final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
         } else if let recoveryReason {
             controllerStatus.stringValue = recoveryReason == .released ? "Controller disconnected from the app" : "Start a fresh controller connection"
             connectionGuide.stringValue = Self.recoveryInstructions
+        } else if let versionCheck {
+            controllerStatus.stringValue = versionCheck.headline
+            connectionGuide.stringValue = versionCheck.guidance
         } else if let opened = session {
             controllerStatus.stringValue = "Firmware reported by the controller: \(opened.installedVersion ?? "Unknown")"
             connectionGuide.stringValue = "Check the model on the rear label. The USB connection can’t confirm it for you."
@@ -485,7 +491,7 @@ private final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
             firmwareStatus.stringValue = "No firmware file selected"
         }
         if usbOperation == .installation {
-            if installOutcome != nil {
+            if installOutcome != .none {
                 readinessStatus.stringValue = "Finishing the USB session…"
             } else if writesAcknowledged {
                 readinessStatus.stringValue = "Transfer finished. Waiting up to 60 seconds for the controller to power itself off."
@@ -506,6 +512,8 @@ private final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
             readinessStatus.stringValue = "Inspect the controller to find out whether this build can reinstall its firmware."
         } else if session?.installationBlockReason != nil {
             readinessStatus.stringValue = "This controller’s firmware or updater format isn’t supported for installation. Use the official instructions; this app won’t write to it."
+        } else if let completion = versionCheck?.completion, modelConfirmedRegistryID == nil {
+            readinessStatus.stringValue = completion
         } else if modelConfirmedRegistryID != session?.accessory.registryID {
             readinessStatus.stringValue = "Confirm the rear model label says NS58."
         } else if selectedFirmware == nil {
@@ -513,8 +521,9 @@ private final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
         } else {
             readinessStatus.stringValue = "3.7 is already installed. Leave it as is unless you need to reinstall."
         }
-        outcomeStatus.stringValue = installOutcome ?? ""
-        outcomeStatus.isHidden = installOutcome == nil
+        let message = installOutcome.message(showRestart: usbOperation != .inspection && inspectionIssue == nil)
+        outcomeStatus.stringValue = message ?? ""
+        outcomeStatus.isHidden = message == nil
         catalog.setNS58Observation(version: session?.installedVersion, label: session?.label,
             physicalModelConfirmed: session != nil && modelConfirmedRegistryID == session?.accessory.registryID)
     }
@@ -658,6 +667,9 @@ private final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
                     }
                     session = opened
                     supportHistory.record(.inspectionPassed)
+                    installOutcome.acceptInspection(registryID: accessory.registryID, generation: generation,
+                        candidateCount: accessories.count, version: opened.installedVersion,
+                        baselineMatched: opened.installationBlockReason == nil)
                     writingRegistryID = nil
                     log("USB CLAIM + BOT READ PASS: 119 × 4096 bytes; FAT label \(opened.label); strict installation baseline=\(opened.installationBlockReason == nil).")
                     if let reason = opened.installationBlockReason {
@@ -789,14 +801,14 @@ private final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
               attachments.isCurrent(registryID: opened.accessory.registryID,
                   generation: opened.attachmentGeneration) else {
             let message = "Reinstall cancelled because the controller, firmware file, or connection changed. No firmware was written."
-            installOutcome = message
+            installOutcome = .notice(message)
             log(message); refreshButtons()
             return
         }
         do {
             let firmware = selection.bytes
             try NS58FAT12.verifyFirmware(firmware, filename: NS58Constants.firmwareName)
-            installOutcome = nil
+            installOutcome = .none
             busy = true; usbOperation = .installation; writingRegistryID = opened.accessory.registryID
             operationRegistryID = opened.accessory.registryID
             requireFreshSession(opened.accessory.registryID, reason: .updateAttempted)
@@ -833,12 +845,10 @@ private final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
                         IOObjectRelease(service)
                         try? await Task.sleep(for: .milliseconds(500))
                     }
-                    let result = disappeared
-                        ? "Transfer finished and the controller disconnected from USB. If it powered itself off, start it normally once, then return to update mode and inspect to check the reported version."
-                        : "Update not confirmed: the controller didn’t disconnect within 60 seconds. Don’t retry in the same session. Copy a support summary from Diagnostics."
-                    installOutcome = result
+                    installOutcome = .afterAcknowledgedWrites(registryID: opened.accessory.registryID,
+                        disappeared: disappeared)
                     supportHistory.record(.updateObservation(registryDisappeared: disappeared))
-                    log(result)
+                    if let message = installOutcome.message() { log(message) }
                     refreshButtons()
                     opened.transport.close()
                     try? await opened.accessory.close()
@@ -853,7 +863,7 @@ private final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
                 }
             }
         } catch {
-            installOutcome = "The firmware file didn’t pass the final check. Nothing was written. Import the official NS58 3.7 file again."
+            installOutcome = .notice("The firmware file didn’t pass the final check. Nothing was written. Import the official NS58 3.7 file again.")
             selectedFirmware = nil
             fail(error)
         }
