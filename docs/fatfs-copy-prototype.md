@@ -262,3 +262,25 @@ The only entitlement key difference from the local distribution export was
 the profile checks above apply to the archive and export. The installed
 beta [completed Pink's hardware test](hardware-validation-2026-12-25.md#testflight-build-4-on-pink).
 Processing is not App Review approval of the exception.
+
+### Installed build 5
+
+December 27, 2026 (PST), arm64 macOS 27.3, Xcode 27.3. From `10dce19`,
+the NativeUpdater Release archive used `CURRENT_PROJECT_VERSION=5` and
+`CODE_SIGN_ENTITLEMENTS=Config/GuliKitUpdater-Debug.entitlements` as in
+build 4. The Apple Development archive and Apple Distribution local export
+matched the eight signed identity/permission fields of their respective
+build 4 counterparts. Both profiles authorized Claim USB Accessory. No
+change to the project defaults or to the FatFs and USB transport sources.
+
+Xcode re-exported the same archive for internal-only upload. Apple processed
+0.1.0 (5); the only assigned group contained the sole internal tester.
+TestFlight updated build 4 in place. The installed **TestFlight Beta
+Distribution** app passed strict, deep signature verification. All nine
+signed fields matched the previously installed build 4, including Claim,
+USB, the single `AppleUSBHostFrameworkInterfaceClient` exception and
+`beta-reports-active` (the sole addition vs. local export). Hardened runtime
+on, debugger entitlement absent. Static checks found AccessoryAccess,
+IOUSBHost and the FatFs planner. The app stayed closed. No hardware test,
+external testers or App Store submission. See [distribution limits and
+precedents](usb-inspection-plan.md#distribution-options).

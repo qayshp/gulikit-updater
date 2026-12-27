@@ -7,16 +7,11 @@ The [installed beta](fatfs-copy-prototype.md#installed-build-4) retained
 Claim USB Accessory and the single IOKit class exception from local B.
 Stock Release lacks the exception. This was an internal test, not App Review.
 
-**December 27, internal candidate 0.1.0 (5), `10dce19`:** `2e51ceb` fixed build 4’s stale
-[restart prompt](../README.md#reinstall-on-the-validated-profile-only). The
-[guided flow](../README.md#hardware-experiment) now asks for the printed
-model before inspection. Both changes have offline evidence only; build 4
-remains the hardware reference. The Release archive and local internal-only
-export used the [same exception override as build 4](fatfs-copy-prototype.md#installed-build-4)
-and build number 5. Both passed strict signature checks and matched all eight
-signed entitlement fields of their build 4 counterparts. The export retains
-the FatFs planner, AccessoryAccess and IOUSBHost. Local export does not verify
-TestFlight delivery or physical USB access. See [the goal and next checks](#direction-and-decision-points).
+**December 27, 2026: [internal TestFlight 0.1.0 (5)](fatfs-copy-prototype.md#installed-build-5)
+installed, not launched.** Source `10dce19` asks for the [rear code](../README.md#hardware-experiment)
+before inspection and includes the `2e51ceb` [restart prompt fix](../README.md#reinstall-on-the-validated-profile-only).
+Both UI changes have offline evidence only; build 4 remains the hardware
+reference. See [the goal and next checks](#direction-and-decision-points).
 
 ## Resume in a new environment
 

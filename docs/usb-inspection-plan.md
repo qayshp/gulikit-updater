@@ -208,17 +208,32 @@ the comparison inconclusive. One pair cannot establish a reliability rate.
   interface. [Build 4's installed signature](fatfs-copy-prototype.md#installed-build-4)
   also retained the class exception, and the installed app opened the
   interface on Pink before and after a same-version reinstall.
-- **Mac App Store:** keeping the extra class exception out of Release is a
-  project choice. It is class-scoped, not vendor-specific. Apple's [archived
-  exception guidance](https://developer.apple.com/library/archive/documentation/Miscellaneous/Reference/EntitlementKeyReference/Chapters/AppSandboxTemporaryExceptionEntitlements.html)
-  describes reporting the issue and justifying the exception with its issue
-  number. Verify the current process before any request. Acceptance is unknown.
+- **Mac App Store:** stock Release omits the [temporary IOKit exception](https://developer.apple.com/library/archive/documentation/Miscellaneous/Reference/EntitlementKeyReference/Chapters/AppSandboxTemporaryExceptionEntitlements.html).
+  The internal override permits one class, `AppleUSBHostFrameworkInterfaceClient`,
+  not one vendor or device. Apple's [submission guidance](https://developer.apple.com/help/app-store-connect/reference/app-uploads/app-sandbox-information/)
+  asks how to assess it, why it is needed, the function and each value, and
+  our own Feedback ID if working around a missing sandbox feature. [DTS's
+  general caution](https://developer.apple.com/forums/thread/709333?answerId=721146022)
+  is not a class-specific rejection. No confirmed Store approval for this
+  exact exception was found in the December 27, 2026 review.
 - **Direct download or Homebrew:** [Developer ID distribution](https://developer.apple.com/macos/distribution)
   allows a different sandbox policy. A future, separately approved experiment
   would still need to verify Claim provisioning and actual hardware access
   in the signed, [notarized](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution)
   app. A [Homebrew cask](https://docs.brew.sh/Supply-Chain-Security) packages
   the app; it grants no USB privileges.
+
+**Relevant precedents, not approvals.** [KPODBridge 1.1.0](https://github.com/mikeg-dal/KPODBridge/blob/v1.1.0/README.md)
+documents the same class and [ships via Developer ID](https://github.com/mikeg-dal/KPODBridge/releases/tag/v1.1.0).
+A [macOS 27 VM developer](https://developer.apple.com/forums/thread/851767)
+reported the same interface failure and workaround in a helper. They later
+kept AccessoryAccess for the claim but used IOUSBLib for interface I/O.
+[Apple DTS](https://developer.apple.com/forums/thread/857720) suggests filing
+a duplicate of **FB25324561**. That is someone else's report, not ours.
+With separate approval, use our [single-app A/B evidence](hardware-validation-2026-12-25.md#matched-local-release-results)
+in a report. A hybrid interface experiment would be distinct from the old
+CLI ownership attempts. Preserve the tested path as the control; neither
+filing a report nor changing the transport is authorized by this note.
 
 ## Run record
 

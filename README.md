@@ -16,6 +16,10 @@ additional USB interface permission. **Stock Release does not include it.**
 Build 3 and the [stock local control](docs/hardware-validation-2026-12-25.md#matched-local-release-results)
 failed at interface access. This is an internal test, not a public release.
 
+[Internal TestFlight build 5](docs/fatfs-copy-prototype.md#installed-build-5)
+includes the guided model selection and version-check flow below. Its
+installed permissions match build 4. No controller test on build 5 yet.
+
 ## Start here
 
 - **Using the app?** See [firmware sources](#firmware-sources) and the
