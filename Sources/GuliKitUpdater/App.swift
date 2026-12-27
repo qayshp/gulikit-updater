@@ -76,11 +76,17 @@ private final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private var attachments = NS58AttachmentTracker()
     private var safety = NS58USBSessionSafety()
     private var modelConfirmedRegistryID: UInt64?
+    private var modelGuide = NS58ModelGuide()
+    private let modelPicker = NSPopUpButton()
     private static let recoveryDefaultsKey = "NS58BlockedUSBInstances-v1"
     private static let recoveryBootKey = "NS58BlockedUSBBoot-v1"
     private let bootSessionID = App.readBootSessionID()
     private static let connectionInstructions = """
-        Connect with a USB data cable. Press the rear OFF button, then hold Setting (gear) and press Home. Look for the USB icon near the macOS clock and choose Gulikit → Use with GuliKit Updater.
+        1. Connect one Elves 2 (NS58) with a USB data cable.
+        2. Press OFF on the back. Hold Setting (gear), press Home, then release Setting.
+        3. In the USB menu near the clock, choose Gulikit → Use with GuliKit Updater.
+
+        This app can reinstall 3.7, not upgrade older firmware. For official downloads and other models, open Firmware Library.
         """
     private static let recoveryInstructions = """
         Press the rear OFF button, then hold Setting (gear) and press Home. In the macOS USB menu, choose Use with this Mac and wait for the drive to appear, then choose Use with GuliKit Updater. Repeated clicks won’t retry this connection.
@@ -105,10 +111,9 @@ private final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private let controllerStatus = UpdaterWindowView.text("", weight: .semibold)
     private let connectionGuide = UpdaterWindowView.text("", secondary: true)
     private let firmwareStatus = UpdaterWindowView.text("", weight: .semibold)
-    private let readinessStatus = UpdaterWindowView.text("", weight: .semibold)
     private let outcomeStatus = UpdaterWindowView.text("", secondary: true)
     private let activityIndicator = NSProgressIndicator()
-    private let modelConfirmation = NSButton(checkboxWithTitle: "The rear model label says NS58 (Elves 2), not NS59 (Elves 2 Pro).", target: nil, action: nil)
+    private let modelConfirmation = NSButton(checkboxWithTitle: "Show reinstall options — I checked the back and it says NS58", target: nil, action: nil)
     private let copyLogButton = NSButton(title: "Copy Full Log", target: nil, action: nil)
     private let copySummaryButton = NSButton(title: "Copy Support Summary", target: nil, action: nil)
     private let inspectButton = NSButton(title: "Inspect Controller", target: nil, action: nil)
@@ -119,7 +124,6 @@ private final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private let updateButton = NSButton(title: "Reinstall 3.7…", target: nil, action: nil)
     private let releaseButton = NSButton(title: "Disconnect from App", target: nil, action: nil)
     private let catalogButton = NSButton(title: "Firmware Library…", target: nil, action: nil)
-    private let diagnosticsButton = NSButton(title: "Diagnostics…", target: nil, action: nil)
     private let previewUI: Bool = {
         #if DEBUG
         ProcessInfo.processInfo.arguments.contains("--preview-ui")
@@ -152,8 +156,7 @@ private final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
         let help = NSMenuItem()
         menu.addItem(help)
         help.submenu = NSMenu(title: "Help")
-        for (title, action) in [("Open GuliKit Download", #selector(openOfficialFirmwarePage)),
-                               ("Firmware Library…", #selector(showFirmwareCatalog)),
+        for (title, action) in [("Firmware Library…", #selector(showFirmwareCatalog)),
                                ("Diagnostics…", #selector(showDiagnostics)),
                                ("Copy Support Summary", #selector(copySupportSummary))] {
             help.submenu?.addItem(withTitle: title, action: action, keyEquivalent: "").target = self
@@ -182,10 +185,12 @@ private final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
             (copySummaryButton, #selector(copySupportSummary)), (officialDownloadButton, #selector(openOfficialFirmwarePage)),
             (downloadButton, #selector(downloadFirmware)), (updateButton, #selector(update)),
             (releaseButton, #selector(releaseController)), (catalogButton, #selector(showFirmwareCatalog)),
-            (diagnosticsButton, #selector(showDiagnostics))] {
+            (modelPicker, #selector(selectLabel))] {
             button.target = self; button.action = action
         }
-        for button in [inspectButton, releaseButton, fileButton, officialDownloadButton, catalogButton, diagnosticsButton, updateButton] {
+        modelPicker.addItems(withTitles: NS58ModelGuide.Label.allCases.map(\.title))
+        modelPicker.setAccessibilityLabel("Model code printed on the back")
+        for button in [inspectButton, releaseButton, fileButton, officialDownloadButton, catalogButton, updateButton] {
             button.bezelStyle = .rounded
         }
         inspectButton.toolTip = "Reads controller information. Does not install firmware."
@@ -198,11 +203,11 @@ private final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
         logView.font = .monospacedSystemFont(ofSize: 11, weight: .regular)
         logView.setAccessibilityLabel("Technical diagnostic log")
         window.contentView = UpdaterWindowView.make(controllerStatus: controllerStatus, connectionGuide: connectionGuide,
-            inspect: inspectButton, release: releaseButton, modelConfirmation: modelConfirmation,
+            modelPicker: modelPicker, inspect: inspectButton, release: releaseButton, modelConfirmation: modelConfirmation,
             firmwareStatus: firmwareStatus, officialDownload: officialDownloadButton, importFirmware: fileButton,
-            readiness: readinessStatus, progress: activityIndicator, outcome: outcomeStatus,
-            reinstall: updateButton, firmwareLibrary: catalogButton, diagnostics: diagnosticsButton)
-        window.contentMinSize = NSSize(width: 540, height: 490)
+            progress: activityIndicator, outcome: outcomeStatus,
+            reinstall: updateButton, firmwareLibrary: catalogButton)
+        window.contentMinSize = NSSize(width: 540, height: 365)
         window.defaultButtonCell = nil
         refreshButtons()
         window.contentView?.layoutSubtreeIfNeeded()
@@ -320,7 +325,19 @@ private final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
             log("Support summary copied (filtered state; full log not copied).")
         }
     }
-    @objc private func showFirmwareCatalog() { catalog.present() }
+    private var singleGeneration: UUID? {
+        guard accessories.count == 1, let accessory = accessories.values.first else { return nil }
+        return attachments.generation(for: accessory.registryID)
+    }
+    @objc private func selectLabel() {
+        guard !busy, session == nil,
+              let label = NS58ModelGuide.Label(rawValue: modelPicker.indexOfSelectedItem) else { return }
+        modelGuide.select(label, for: singleGeneration)
+        refreshButtons()
+    }
+    @objc private func showFirmwareCatalog() {
+        catalog.present(model: modelGuide.label.catalogID)
+    }
     @objc private func openOfficialFirmwarePage() {
         if NSWorkspace.shared.open(SupportedFirmware.officialPage) {
             log("Opened the official GuliKit Elves 2 (NS58) firmware page. No controller operation.")
@@ -373,7 +390,8 @@ private final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
         logView.scrollToEndOfDocument(nil)
     }
     @objc func confirmPhysicalModel() {
-        guard !busy, let opened = session,
+        guard !busy, let opened = session, !modelConfirmation.isHidden,
+              singleGeneration == opened.attachmentGeneration,
               safety.reason(for: opened.accessory.registryID) == nil else { return }
         modelConfirmedRegistryID = modelConfirmation.state == .on ? opened.accessory.registryID : nil
         log(modelConfirmedRegistryID == nil ? "Physical model confirmation cleared."
@@ -418,13 +436,18 @@ private final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
     func refreshButtons() {
         let candidate = accessories.count == 1 ? accessories.values.first : nil
         let recoveryReason = candidate.flatMap { safety.reason(for: $0.registryID) }
-        let currentGeneration = candidate.flatMap { attachments.generation(for: $0.registryID) }
+        let currentGeneration = singleGeneration
+        modelGuide.track(singleAttachment: currentGeneration)
+        modelPicker.selectItem(at: modelGuide.label.rawValue)
         let versionCheck = currentGeneration == session?.attachmentGeneration
             ? installOutcome.check(for: currentGeneration) : nil
-        inspectButton.isEnabled = candidate.map {
+        let canChoose = candidate.map {
             safety.canInspect(registryID: $0.registryID, busy: busy, hasClaim: session != nil,
                 candidateCount: accessories.count, previouslyWrote: writingRegistryID == $0.registryID)
         } ?? false
+        modelPicker.isHidden = !canChoose
+        inspectButton.isEnabled = canChoose && modelGuide.allowsInspection(of: currentGeneration)
+        inspectButton.isHidden = !inspectButton.isEnabled
         resetInspectButton.isEnabled = inspectButton.isEnabled
         fileButton.isEnabled = !busy
         downloadButton.isEnabled = !busy
@@ -436,15 +459,27 @@ private final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
         } ?? false
         updateButton.bezelColor = updateButton.isEnabled ? .controlAccentColor : nil
         releaseButton.isEnabled = !busy && session != nil
-        modelConfirmation.isEnabled = !busy && session != nil && recoveryReason == nil && accessories.count == 1
+        let showOptions = session != nil && session?.attachmentGeneration == currentGeneration
+            && modelGuide.allowsInspection(of: currentGeneration)
+            && session?.installationBlockReason == nil && versionCheck == nil
+            && recoveryReason == nil && usbOperation == nil
+        modelConfirmation.isEnabled = !busy && showOptions
         modelConfirmation.state = session != nil && modelConfirmedRegistryID == session?.accessory.registryID ? .on : .off
-        modelConfirmation.isHidden = session == nil
-        releaseButton.isHidden = session == nil
+        modelConfirmation.isHidden = !showOptions
+        let choosingFile = showOptions && modelConfirmation.state == .on
+        firmwareStatus.isHidden = !choosingFile
+        officialDownloadButton.isHidden = !choosingFile || selectedFirmware != nil
+        fileButton.isHidden = !choosingFile || selectedFirmware != nil
+        updateButton.isHidden = !choosingFile || !updateButton.isEnabled
+        releaseButton.isHidden = session == nil || usbOperation != nil
         if busy { activityIndicator.startAnimation(nil) } else { activityIndicator.stopAnimation(nil) }
         connectionGuide.stringValue = ""
+        var message = installOutcome.message(showRestart: false)
         if usbOperation == .installation {
-            controllerStatus.stringValue = "Installing on the checked controller"
-            connectionGuide.stringValue = "Keep the USB cable connected. Don’t turn off the controller or put the Mac to sleep."
+            controllerStatus.stringValue = writesAcknowledged
+                ? "Transfer sent. Waiting for power-off…"
+                : "Reinstalling firmware 3.7…"
+            connectionGuide.stringValue = "Keep the cable connected and the Mac awake. Don’t turn off the controller. Power-off can take up to 60 seconds."
         } else if usbOperation == .inspection {
             controllerStatus.stringValue = "Reading the controller…"
             connectionGuide.stringValue = "Allow access if macOS asks. Inspection does not install firmware."
@@ -464,18 +499,38 @@ private final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
             connectionGuide.stringValue = Self.recoveryInstructions
         } else if let versionCheck {
             controllerStatus.stringValue = versionCheck.headline
-            connectionGuide.stringValue = versionCheck.guidance
+            connectionGuide.stringValue = [versionCheck.guidance, versionCheck.completion].compactMap { $0 }.joined(separator: " ")
         } else if let opened = session {
-            controllerStatus.stringValue = "Firmware reported by the controller: \(opened.installedVersion ?? "Unknown")"
-            connectionGuide.stringValue = "Check the model on the rear label. The USB connection can’t confirm it for you."
+            controllerStatus.stringValue = "Controller firmware: \(opened.installedVersion ?? "Unknown")"
+            if !modelGuide.allowsInspection(of: currentGeneration) {
+                connectionGuide.stringValue = "The connection changed. Start again with just one controller before comparing versions or reinstalling."
+            } else if opened.installationBlockReason != nil {
+                connectionGuide.stringValue = "This app can only reinstall 3.7 on a matching Elves 2 already running 3.7. Use Firmware Library for official instructions. Nothing was installed."
+            } else if choosingFile {
+                connectionGuide.stringValue = "Reinstalling replaces 3.7 with the same version. It won’t upgrade your controller."
+            } else {
+                connectionGuide.stringValue = "3.7 is already installed. If your controller works normally, you’re done. Check Firmware Library for newer releases."
+            }
         } else if inspectionIssue == .connection {
             controllerStatus.stringValue = "Couldn’t read the controller"
             connectionGuide.stringValue = Self.recoveryInstructions
         } else if candidate != nil {
-            controllerStatus.stringValue = "An updater is attached"
-            connectionGuide.stringValue = "Select Inspect Controller to read its firmware version. This won’t write anything."
+            controllerStatus.stringValue = "What’s printed on the back?"
+            connectionGuide.stringValue = modelGuide.label.guidance
+            if case .awaitingInspection = installOutcome {
+                message = "To verify the version, use the same controller after starting it normally once."
+            }
+        } else if case .awaitingInspection = installOutcome {
+            controllerStatus.stringValue = "Transfer finished. Check the version."
+            connectionGuide.stringValue = """
+                If the controller powered itself off, start it normally once. Then:
+
+                1. Press rear OFF, hold Setting and press Home.
+                2. Choose Gulikit → Use with GuliKit Updater in the USB menu.
+                3. Select the same controller’s model and click Inspect Controller.
+                """
         } else {
-            controllerStatus.stringValue = "Waiting for a controller in update mode"
+            controllerStatus.stringValue = "Check your controller’s firmware"
             connectionGuide.stringValue = Self.connectionInstructions
         }
         connectionGuide.isHidden = connectionGuide.stringValue.isEmpty
@@ -488,44 +543,15 @@ private final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
         } else if let firmwareMessage {
             firmwareStatus.stringValue = firmwareMessage
         } else {
-            firmwareStatus.stringValue = "No firmware file selected"
+            firmwareStatus.stringValue = "Download Elves 2 V3.7 from GuliKit, then import the ZIP or BIN here. Import checks the file without installing it."
         }
-        if usbOperation == .installation {
-            if installOutcome != .none {
-                readinessStatus.stringValue = "Finishing the USB session…"
-            } else if writesAcknowledged {
-                readinessStatus.stringValue = "Transfer finished. Waiting up to 60 seconds for the controller to power itself off."
-            } else {
-                readinessStatus.stringValue = "Preparing and sending firmware. Keep the controller connected."
-            }
-        } else if busy {
-            readinessStatus.stringValue = "Reinstall is unavailable until the current step finishes."
-        } else if accessories.count > 1 {
-            readinessStatus.stringValue = "Attach only one controller before you continue."
-        } else if inspectionIssue == .unsupportedProfile {
-            readinessStatus.stringValue = "Reinstall is unavailable. Nothing was written to this controller."
-        } else if recoveryReason != nil {
-            readinessStatus.stringValue = "Reconnect in update mode before this app can inspect the controller again."
-        } else if let writingRegistryID, accessories[writingRegistryID] != nil {
-            readinessStatus.stringValue = "This connection already attempted an install. Don’t repeat it in the same session."
-        } else if session == nil {
-            readinessStatus.stringValue = "Inspect the controller to find out whether this build can reinstall its firmware."
-        } else if session?.installationBlockReason != nil {
-            readinessStatus.stringValue = "This controller’s firmware or updater format isn’t supported for installation. Use the official instructions; this app won’t write to it."
-        } else if let completion = versionCheck?.completion, modelConfirmedRegistryID == nil {
-            readinessStatus.stringValue = completion
-        } else if modelConfirmedRegistryID != session?.accessory.registryID {
-            readinessStatus.stringValue = "Confirm the rear model label says NS58."
-        } else if selectedFirmware == nil {
-            readinessStatus.stringValue = "Import the official NS58 3.7 ZIP or BIN to continue."
-        } else {
-            readinessStatus.stringValue = "3.7 is already installed. Leave it as is unless you need to reinstall."
-        }
-        let message = installOutcome.message(showRestart: usbOperation != .inspection && inspectionIssue == nil)
         outcomeStatus.stringValue = message ?? ""
         outcomeStatus.isHidden = message == nil
-        catalog.setNS58Observation(version: session?.installedVersion, label: session?.label,
-            physicalModelConfirmed: session != nil && modelConfirmedRegistryID == session?.accessory.registryID)
+        // The explicitly selected rear label can guide a comparison. It never
+        // sets modelConfirmedRegistryID, which only the reinstall checkbox can do.
+        let observed = session?.attachmentGeneration == currentGeneration ? session : nil
+        catalog.setNS58Observation(version: observed?.installedVersion, label: observed?.label,
+            physicalModelConfirmed: observed != nil && modelGuide.allowsInspection(of: currentGeneration))
     }
     func accessoryEvent(_ accessory: AAUSBAccessory, connected: Bool,
         sequence: UInt64, sourceTime: TimeInterval) {
@@ -587,7 +613,7 @@ private final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
         beginInspection(resetTransport: false)
     }
     @objc func resetTransportAndInspect() {
-        guard !busy, session == nil, accessories.count == 1,
+        guard modelGuide.allowsInspection(of: singleGeneration), !busy, session == nil, accessories.count == 1,
               let accessory = accessories.values.first,
               let generation = attachments.generation(for: accessory.registryID),
               safety.reason(for: accessory.registryID) == nil else { return }
@@ -607,7 +633,8 @@ private final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
         beginInspection(resetTransport: true)
     }
     private func beginInspection(resetTransport: Bool) {
-        guard !busy, session == nil, accessories.count == 1, let accessory = accessories.values.first,
+        guard modelGuide.allowsInspection(of: singleGeneration),
+              !busy, session == nil, accessories.count == 1, let accessory = accessories.values.first,
               let generation = attachments.generation(for: accessory.registryID) else { return }
         guard safety.canInspect(registryID: accessory.registryID, busy: busy, hasClaim: session != nil,
             candidateCount: accessories.count, previouslyWrote: writingRegistryID == accessory.registryID) else { return }

@@ -48,7 +48,10 @@ up to date.
 
 ## App workflow
 
-These are the controls on the guided prototype and TestFlight build 3.
+The current source asks for the printed rear code on attachment. Selecting
+NS58 or NS59 opens **Firmware Library…** on the corresponding main firmware
+when clicked. If no code is known, select a model in the library before
+opening a download. On builds 3 and 4 there was no initial code picker.
 On the older UI at `e079c6e`, the corresponding actions are **Firmware Versions &
 Official Downloads…**, **Check All Models Now**, **Open Official Firmware
 Page** and **Import ZIP or BIN…**.
@@ -64,7 +67,8 @@ a retained result cannot stay current after its 24-hour window.
 **Open GuliKit Download Page** opens either the verified official source
 article or the bundled model page in the normal browser. Complete any download
 verification there. Only for the supported NS58 V3.7 package, use **Import Firmware…**
-in the main window. The app
+under **Show reinstall options** after a matching inspection and separate
+physical-model confirmation. The app
 reads a bounded, user-selected local file, extracts only the expected BIN in
 memory, and validates it against the existing V3.7 pin. It neither saves nor
 executes archive contents. The optional, third-party mirror retains its

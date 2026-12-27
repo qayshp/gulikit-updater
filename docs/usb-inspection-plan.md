@@ -156,8 +156,9 @@ Record inferred success as such; don't invent a measured byte count.
    never appears, stop and record **native initialization not established**.
    For a planned direct run, skip the mount step and record mount unknown.
 3. Choose **Gulikit → Use with GuliKit Updater** unless already assigned.
-   With exactly one expected
-   candidate and no firmware selected, click **Inspect Controller** once.
+   With exactly one expected candidate and no firmware selected, check the
+   printed rear label. If prompted, select **NS58 — Elves 2** only when
+   it matches. Click **Inspect Controller** once.
    If the app blocks the session or identity is uncertain, stop. Don't change
    the serial check or clear saved recovery state.
 4. Record claim, configuration selected vs. skipped, interface/pipe open,
@@ -166,7 +167,7 @@ Record inferred success as such; don't invent a measured byte count.
    version and baseline. Paste privately before copying again. After success,
    leave the controller untouched for 30 seconds to catch a delayed disconnect.
    This is an observation window, not proof of permanent stability.
-5. Copy **Diagnostics… → Copy Support Summary** before quitting. Record any
+5. Copy **Help → Diagnostics… → Copy Support Summary** before quitting. Record any
    detach and whether the original physical USB entry was still present.
    Stop after this attempt. No reset, release/reclaim cycle, firmware
    selection, install, or retry. Don't keep clicking if the session is blocked.

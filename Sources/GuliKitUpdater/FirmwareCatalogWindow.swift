@@ -48,6 +48,7 @@ final class FirmwareCatalogWindowController: NSWindowController {
         title.font = .systemFont(ofSize: 24, weight: .semibold)
         let scope = NSTextField(wrappingLabelWithString:
             "Match the model on the back of your controller. You don’t need to plug it in to check GuliKit’s website.")
+        modelPicker.addItem(withTitle: "Choose a controller model…")
         for entry in FirmwareCatalog.entries {
             modelPicker.addItem(withTitle: "\(modelName(for: entry)) · \(entry.componentLabel)")
         }
@@ -151,10 +152,16 @@ final class FirmwareCatalogWindowController: NSWindowController {
             : "\(entry.displayName) (\(entry.modelCodes.joined(separator: ", ")))"
     }
 
-    func present() {
+    func present(model: String?) {
         // init(window: nil) has no nib to load, so showWindow does not
         // construct this programmatic window. Reuse it after closing.
         if window == nil { createWindow() }
+        if let model, let index = FirmwareCatalog.entries.firstIndex(where: { $0.id == model }) {
+            modelPicker.selectItem(at: index + 1)
+        } else {
+            modelPicker.selectItem(at: 0)
+        }
+        refresh()
         window?.makeKeyAndOrderFront(nil)
         refreshAll(force: false) // Cache/backoff applies when reopened days later.
     }
@@ -174,7 +181,7 @@ final class FirmwareCatalogWindowController: NSWindowController {
     @objc private func selectionChanged() { refresh() }
     @objc private func checkNow() { refreshAll(force: true) }
     private var selection: FirmwareCatalogEntry? {
-        let index = modelPicker.indexOfSelectedItem
+        let index = modelPicker.indexOfSelectedItem - 1
         return FirmwareCatalog.entries.indices.contains(index) ? FirmwareCatalog.entries[index] : nil
     }
 
@@ -237,6 +244,13 @@ final class FirmwareCatalogWindowController: NSWindowController {
         officialButton.isEnabled = selection != nil
         guard let entry = selection else {
             modelTitle.stringValue = "Choose a controller model"
+            for field in [component, publishedNote, controllerNote, comparison, installSupport] {
+                field.stringValue = ""
+            }
+            publishedVersion.stringValue = "—"
+            controllerVersion.stringValue = "—"
+            publishedNote.toolTip = nil
+            officialButton.toolTip = nil
             return
         }
         let current = results[entry.id]
@@ -260,7 +274,7 @@ final class FirmwareCatalogWindowController: NSWindowController {
             return
         }
 
-        installSupport.stringValue = "This app can install the verified V3.7 file on an Elves 2 (NS58) that passes the device check."
+        installSupport.stringValue = "This app only reinstalls 3.7 on a matching Elves 2 (NS58) already running 3.7. It can’t upgrade older versions."
         if let installedVersion {
             controllerVersion.stringValue = installedVersion
             controllerNote.stringValue = installedLabel.map { "Read from the controller: \($0)" } ?? "Read from the controller"

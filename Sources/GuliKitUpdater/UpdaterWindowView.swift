@@ -3,35 +3,23 @@ import AppKit
 /// The normal update path. Device actions and their safety checks stay in App.
 @MainActor
 enum UpdaterWindowView {
-    static let initialSize = NSSize(width: 660, height: 580)
+    static let initialSize = NSSize(width: 580, height: 390)
 
     static func make(
         controllerStatus: NSTextField, connectionGuide: NSTextField,
-        inspect: NSButton, release: NSButton, modelConfirmation: NSButton,
+        modelPicker: NSPopUpButton, inspect: NSButton, release: NSButton, modelConfirmation: NSButton,
         firmwareStatus: NSTextField, officialDownload: NSButton, importFirmware: NSButton,
-        readiness: NSTextField, progress: NSProgressIndicator, outcome: NSTextField,
-        reinstall: NSButton, firmwareLibrary: NSButton, diagnostics: NSButton
+        progress: NSProgressIndicator, outcome: NSTextField,
+        reinstall: NSButton, firmwareLibrary: NSButton
     ) -> NSView {
         let root = NSView(frame: NSRect(origin: .zero, size: initialSize))
-        let header = column([
-            title("Update your controller", size: 27),
-            text("GuliKit Elves 2 (NS58) • 3.7 reinstall only", weight: .semibold),
-            text("This build can reinstall 3.7 on a matching controller. It can check releases for other models, but it can’t install them or upgrade from older firmware.", secondary: true)
-        ], spacing: 5)
-
+        controllerStatus.font = .systemFont(ofSize: 23, weight: .semibold)
+        connectionGuide.font = .systemFont(ofSize: 14)
+        connectionGuide.textColor = .labelColor
         let content = column([
-            section("1", "Connect and check the controller", views: [
-                controllerStatus,
-                connectionGuide,
-                row([inspect, release]),
-                modelConfirmation
-            ]),
-            section("2", "Choose a firmware file", views: [
-                firmwareStatus,
-                text("Download the official Elves 2 (NS58) 3.7 package, then import its ZIP or BIN. Import checks the file without changing the controller.", secondary: true),
-                row([officialDownload, importFirmware])
-            ]),
-            section("3", "Reinstall only if needed", views: [readiness, outcome])
+            controllerStatus, connectionGuide, outcome,
+            row([modelPicker, inspect]), modelConfirmation,
+            firmwareStatus, row([officialDownload, importFirmware, reinstall])
         ], spacing: 12)
 
         // A flipped document keeps the first step at the top, even when the
@@ -55,10 +43,10 @@ enum UpdaterWindowView {
             content.bottomAnchor.constraint(equalTo: document.bottomAnchor)
         ])
 
-        let footer = row([firmwareLibrary, diagnostics, NSView(), progress, reinstall])
+        let footer = row([firmwareLibrary, NSView(), progress, release])
         let divider = NSBox()
         divider.boxType = .separator
-        let layout = column([header, scroller, divider, footer], spacing: 12)
+        let layout = column([scroller, divider, footer], spacing: 12)
         root.addSubview(layout)
         NSLayoutConstraint.activate([
             layout.leadingAnchor.constraint(equalTo: root.leadingAnchor, constant: 22),
@@ -101,32 +89,6 @@ enum UpdaterWindowView {
         stack.spacing = 8
         stack.detachesHiddenViews = true
         return stack
-    }
-
-    private static func title(_ string: String, size: CGFloat) -> NSTextField {
-        let label = NSTextField(labelWithString: string)
-        label.font = .systemFont(ofSize: size, weight: .semibold)
-        return label
-    }
-
-    private static func section(_ number: String, _ name: String, views: [NSView]) -> NSView {
-        let box = NSBox()
-        box.boxType = .custom
-        box.borderColor = .separatorColor
-        box.fillColor = .controlBackgroundColor
-        box.borderWidth = 1
-        box.cornerRadius = 11
-        box.contentViewMargins = NSSize(width: 0, height: 0)
-        let content = column([title("\(number). \(name)", size: 15)] + views, spacing: 7)
-        guard let inside = box.contentView else { return box }
-        inside.addSubview(content)
-        NSLayoutConstraint.activate([
-            content.leadingAnchor.constraint(equalTo: inside.leadingAnchor, constant: 13),
-            content.trailingAnchor.constraint(equalTo: inside.trailingAnchor, constant: -13),
-            content.topAnchor.constraint(equalTo: inside.topAnchor, constant: 10),
-            content.bottomAnchor.constraint(equalTo: inside.bottomAnchor, constant: -10)
-        ])
-        return box
     }
 }
 

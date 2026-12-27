@@ -7,8 +7,11 @@ The [installed beta](fatfs-copy-prototype.md#installed-build-4) retained
 Claim USB Accessory and the single IOKit class exception from local B.
 Stock Release lacks the exception. This was an internal test, not App Review.
 
-**Source after `a84042a`:** the [follow-up version check](../README.md#reinstall-on-the-validated-profile-only)
-now replaces build 4’s stale restart message. Tested offline, not distributed.
+**December 27, source for build 5:** `2e51ceb` fixed build 4’s stale
+[restart prompt](../README.md#reinstall-on-the-validated-profile-only). The
+[guided flow](../README.md#hardware-experiment) now asks for the printed
+model before inspection. Both changes have offline evidence only; build 4
+remains the hardware reference. See [the goal and next checks](#direction-and-decision-points).
 
 ## Resume in a new environment
 
@@ -29,7 +32,7 @@ now replaces build 4’s stale restart message. Tested offline, not distributed.
    Compare `git diff --stat fb36011 HEAD` before assuming the same implementation.
    The December 12 [handoff draft](historical-maintainer-handoff-2026-12-12.md)
    and [inspection draft](historical-usb-inspection-plan-2026-12-12.md)
-   are historical only. The test counts below refer to pre-promotion revisions.
+   are historical only. Match each test result below to its dated source revision.
 3. After the fast-forward, the prototype branch was deleted; only `main`
    remained on GitHub. At the December 13 review there were no
    [issues](https://github.com/qayshp/gulikit-updater/issues),
@@ -63,6 +66,13 @@ distinct from traced transactions. Version, identity and [model limits](model-id
 are different checks.
 
 ### Offline verification
+
+December 27, 2026 (PST), guided UI based on `2e51ceb`, macOS 27.3 arm64,
+Xcode 27.3: 184 tests passed with all private fixtures, none skipped.
+Bundled catalog: 11 records. A temporary view-only harness rendered the
+main window in 17 simulated states at 580×390 and 540×365 without clipping
+or layout errors. It did not launch the updater or exercise real actions.
+Run `swift test --filter NS58ModelGuideTests` for the portable routing checks.
 
 December 25, 2026 (PST), post-install guidance change based on `a84042a`,
 arm64 macOS 27.3, Xcode 27.3, Swift 6.4.4: SwiftPM build, 178 tests with
@@ -98,19 +108,29 @@ artifact and running path, not just the version in the UI.
 
 ## Direction and decision points
 
-These are **proposed tests, not standing authorization**. Keep installation
-limited to the verified NS58 profile. No decision to change release
-permissions, publish a beta more widely or add a write target has been made.
+**Goal:** first-time users can update a controller with a standalone app from
+the Mac App Store, without Terminal, extra drivers or another computer. Guide
+one action at a time; keep technical details in Diagnostics. Only an Elves 2
+(NS58) **3.7 → 3.7 reinstall** is validated. Upgrades need separate qualification.
+These next checks are **not standing authorization** for hardware or publication.
 
-1. **Verify the UI on a future authorized run.** On a build containing the
-   fix, confirm the fresh inspection shows the verified version in step 1
-   and no further action in step 3, with model confirmation cleared and
-   reinstall disabled. Do not repeat a transfer solely to test the wording.
-2. **Distribution and independent controls.** Review [distribution options](usb-inspection-plan.md#distribution-options)
-   before changing stock signing. A [spare drive control](usb-flash-drive-repro.md)
+1. **Verify the guided flow.** On attachment, ask for the printed rear model
+   (NS58 = Elves 2, NS59 = Elves 2 Pro). Route other or uncertain models to
+   official instructions, never a guessed install. Distinguish the controller’s
+   version from website listings. Make reinstall optional, with an official
+   browser download and verified import. On a future authorized run, a fresh
+   matching inspection should replace the restart prompt with the verified
+   version and no further action, with model confirmation cleared and reinstall
+   disabled. Do not repeat a transfer solely to test the wording.
+2. **Before public distribution**, verify [USB permission requirements](usb-inspection-plan.md#distribution-options)
+   and justify the class exception to Apple or validate a supported alternative.
+   Internal TestFlight success does not establish App Review acceptance.
+   Resolve rights to use branding, website content and firmware sources,
+   including the mirror; a matching hash isn’t redistribution permission.
+3. **Separate USB research.** A [spare drive control](usb-flash-drive-repro.md)
    could test [close/reopen ownership loss](accessoryaccess-close-only-result-2026-11-16.md),
    not transport. The successful run does not resolve unrelated timeouts.
-3. **Without hardware:** reproduce offline planning, check catalog parser
+4. **Without hardware:** reproduce offline planning, check catalog parser
    coverage against fixtures, or triage a [base ES report](es-updater-snapshot-request.md)
    if one arrives. [Research and qualification criteria](controller-update-methods.md)
    explain what evidence would justify further investigation. Don't infer

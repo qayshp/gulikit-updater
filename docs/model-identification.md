@@ -72,6 +72,10 @@ without satisfying the separate, stricter installation checks.
   for inspection. Require the strict FAT baseline and pinned firmware hash
   for installation. Do not broaden supported models.
 - Describe a profile match, not automatic NS58 detection.
+- The [rear-code picker](../Sources/NS58Core/NS58ModelGuide.swift) starts
+  blank. Only an explicit NS58 choice offers inspection and a comparison
+  for that attachment. Losing the single candidate clears the choice,
+  even when the USB serial matches. Library selection never authorizes USB.
 - Require explicit confirmation of the controller's **physical NS58 / Elves 2
   model label**, excluding NS59 / Elves 2 Pro, before enabling Install.
 - Clear that confirmation on attachment changes, release, failure, or an

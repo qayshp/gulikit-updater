@@ -56,7 +56,7 @@ Complete any browser verification there. Importing an original or repacked ZIP
 requires a single matching BIN that passes the size, CRC and SHA-256 checks.
 A standalone BIN must have the expected name, length and hash.
 
-**Get Verified Mirror Copy** in Diagnostics uses a
+**Get Verified Mirror Copy** in **Help → Diagnostics…** uses a
 [third-party mirror](https://www.touslesdrivers.com/index.php?v_code=84388&v_page=23).
 The CLI equivalent, `gulikit download --directory /existing/output/directory`,
 also needs network access. It writes only the verified BIN, not the ZIP,
@@ -87,28 +87,34 @@ only for an intentional, authorized same-version experiment.
 2. For the Mac-first handoff, choose **Gulikit → Use with this Mac** first
    and wait for the updater drive (often **NO NAME**). Do not copy anything.
    Then select **Gulikit → Use with GuliKit Updater** in the macOS USB menu.
-3. Click **Inspect Controller** once. This claims the device, may configure
+3. When asked **What’s printed on the back?**, check the actual model code.
+   Only **NS58 — Elves 2** offers inspection. **NS59 — Elves 2 Pro** has
+   different firmware. For it, another model or an unreadable label, use
+   **Firmware Library…** instead. Never guess: USB can't identify the model.
+4. For NS58 click **Inspect Controller** once. This claims the device, may configure
    USB, and reads the capacity and FAT root label without issuing storage
    writes. The drive can disappear from Finder during the claim. Stop on any
-   error. **Diagnostics…** shows the USB and storage details. A readable
+   error. **Help → Diagnostics…** shows the USB and storage details. A readable
    version alone does not make installation safe.
 
 ### Reinstall on the validated profile only
 
-1. Select **Open GuliKit Download** and download V3.7 in the browser.
+1. After a matching 3.7 inspection, stop if everything works. Only if you
+   intend to reinstall, check the physical **NS58** label again and select
+   **Show reinstall options**. This confirmation clears on connection changes.
+2. Select **Open GuliKit Download** and download V3.7 in the browser.
    Click **Import Firmware…** and select the package or the extracted
    `NS58_Elves2_V3.7.bin`. Import verifies the pinned BIN in memory without
-   touching the controller.
-2. Check the physical **NS58 / Elves 2** label and confirm it in the app.
-   The checkbox clears on attachment or session changes. Only after a strict
-   baseline match and file verification, click **Reinstall 3.7…**, review the
+   touching the controller. If a verified file is already selected, check its
+   name instead. Only after a strict baseline match and file verification,
+   click **Reinstall 3.7…**, review the
    confirmation and select **Reinstall Once**.
 3. Keep the Mac awake and the controller connected. The app validates two
    USB writes and waits up to 60 seconds for the original USB entry to disappear.
    An app detach alone is not confirmation. Record whether the controller
    powers itself off. If it does, leave the app open, start the controller
    normally once, check game input, then return to update mode. Keep only
-   that controller connected and click **Inspect Controller** once.
+   that controller connected, select its rear code and click **Inspect Controller** once.
 
 In the current source, a fresh read of 3.7 with the expected disk layout
 replaces the restart prompt with **Firmware version verified: 3.7**.
@@ -123,7 +129,7 @@ the install just to check it.
 
 ### If inspection fails
 
-Before quitting, use **Diagnostics… → Copy Support Summary**
+Before quitting, use **Help → Diagnostics… → Copy Support Summary**
 for readiness and up to 20 recent USB events. Review any full log privately.
 The summary omits serial numbers, registry IDs, paths, raw errors and firmware.
 
