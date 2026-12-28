@@ -71,6 +71,9 @@ private final class Listener: NSObject, AAUSBAccessoryListener, @unchecked Senda
 @MainActor
 private final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
     static let shared = App()
+    // This prototype tests interface access only. No runtime opt-in to writes or reset.
+    private static let inspectionOnly = true
+    private static let prototypeNotice = "Hybrid USB inspection only: AccessoryAccess for the device, IOUSBLib for the interface. Firmware installation and USB reset are disabled."
     private let listener = Listener()
     private var accessories: [UInt64: AAUSBAccessory] = [:]
     private var attachments = NS58AttachmentTracker()
@@ -86,7 +89,7 @@ private final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
         2. Press OFF on the back. Hold Setting (gear), press Home, then release Setting.
         3. In the USB menu near the clock, choose Gulikit → Use with GuliKit Updater.
 
-        This app can reinstall 3.7, not upgrade older firmware. For official downloads and other models, open Firmware Library.
+        This prototype reads the firmware version. It can’t install firmware or reset the USB transport.
         """
     private static let recoveryInstructions = """
         Press the rear OFF button, then hold Setting (gear) and press Home. In the macOS USB menu, choose Use with this Mac and wait for the drive to appear, then choose Use with GuliKit Updater. Repeated clicks won’t retry this connection.
@@ -176,7 +179,7 @@ private final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
         } else {
             window = NSWindow(contentRect: bounds, styleMask: style, backing: .buffered, defer: false)
         }
-        window.title = previewUI ? "Controller Firmware Utility — UI Preview" : "Controller Firmware Utility"
+        window.title = "GuliKit Updater — Hybrid USB Inspection Only" + (previewUI ? " (Preview)" : "")
         window.delegate = self
         window.isReleasedWhenClosed = false
         for (button, action) in [(inspectButton, #selector(inspect)), (fileButton, #selector(chooseFirmware)),
@@ -213,6 +216,7 @@ private final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
         window.contentView?.layoutSubtreeIfNeeded()
         window.setContentSize(bounds.size)
         window.center(); window.makeKeyAndOrderFront(nil); NSApp.activate(ignoringOtherApps: true)
+        log(Self.prototypeNotice)
         if previewUI {
             log("UI preview: no USB listener registered. Initial window: \(Int(window.frame.width)) × \(Int(window.frame.height)) pt.")
             return
@@ -371,8 +375,7 @@ private final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
             UpdaterWindowView.text("Share the support summary first. The full log may include device identifiers and file details.", secondary: true),
             UpdaterWindowView.row([copySummaryButton, copyLogButton]),
             scroll,
-            UpdaterWindowView.row([resetInspectButton, downloadButton]),
-            UpdaterWindowView.text("The reset is a one-time diagnostic, not part of a normal install. The optional mirror is a third-party copy verified against the expected NS58 3.7 file.", secondary: true)
+            UpdaterWindowView.text(Self.prototypeNotice, secondary: true)
         ], spacing: 10)
         let content = NSView()
         content.addSubview(stack)
@@ -448,18 +451,18 @@ private final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
         modelPicker.isHidden = !canChoose
         inspectButton.isEnabled = canChoose && modelGuide.allowsInspection(of: currentGeneration)
         inspectButton.isHidden = !inspectButton.isEnabled
-        resetInspectButton.isEnabled = inspectButton.isEnabled
-        fileButton.isEnabled = !busy
-        downloadButton.isEnabled = !busy
-        updateButton.isEnabled = session.map {
+        resetInspectButton.isEnabled = !Self.inspectionOnly && inspectButton.isEnabled
+        fileButton.isEnabled = !Self.inspectionOnly && !busy
+        downloadButton.isEnabled = !Self.inspectionOnly && !busy
+        updateButton.isEnabled = !Self.inspectionOnly && (session.map {
             safety.canInstall(registryID: $0.accessory.registryID, busy: busy, hasClaim: true,
                 hasFirmware: selectedFirmware != nil, modelConfirmed: modelConfirmedRegistryID == $0.accessory.registryID,
                 baselineValidated: $0.installationBlockReason == nil,
                 previouslyWrote: writingRegistryID == $0.accessory.registryID, candidateCount: accessories.count)
-        } ?? false
+        } ?? false)
         updateButton.bezelColor = updateButton.isEnabled ? .controlAccentColor : nil
         releaseButton.isEnabled = !busy && session != nil
-        let showOptions = session != nil && session?.attachmentGeneration == currentGeneration
+        let showOptions = !Self.inspectionOnly && session != nil && session?.attachmentGeneration == currentGeneration
             && modelGuide.allowsInspection(of: currentGeneration)
             && session?.installationBlockReason == nil && versionCheck == nil
             && recoveryReason == nil && usbOperation == nil
@@ -490,10 +493,10 @@ private final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
             connectionGuide.stringValue = "Quit and open the app again. If this continues, copy a support summary from Diagnostics."
         } else if accessories.count > 1 {
             controllerStatus.stringValue = "More than one updater is attached"
-            connectionGuide.stringValue = "Leave one controller attached to this app. No install can start with multiple devices attached."
+            connectionGuide.stringValue = "Leave just one controller attached to this app before inspecting it."
         } else if inspectionIssue == .unsupportedProfile {
             controllerStatus.stringValue = "This controller’s updater isn’t supported"
-            connectionGuide.stringValue = "Its USB details don’t match the Elves 2 profile this build was tested with. Check the rear model label and use the official instructions for your model."
+            connectionGuide.stringValue = "Its USB details don’t match the expected Elves 2 profile. Check the rear model label and use the official instructions for your model."
         } else if let recoveryReason {
             controllerStatus.stringValue = recoveryReason == .released ? "Controller disconnected from the app" : "Start a fresh controller connection"
             connectionGuide.stringValue = Self.recoveryInstructions
@@ -503,7 +506,11 @@ private final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
         } else if let opened = session {
             controllerStatus.stringValue = "Controller firmware: \(opened.installedVersion ?? "Unknown")"
             if !modelGuide.allowsInspection(of: currentGeneration) {
-                connectionGuide.stringValue = "The connection changed. Start again with just one controller before comparing versions or reinstalling."
+                connectionGuide.stringValue = "The connection changed. Start again with just one controller before comparing versions."
+            } else if Self.inspectionOnly {
+                connectionGuide.stringValue = opened.installationBlockReason == nil
+                    ? "The data read matches the NS58 3.7 baseline. Choose Disconnect from App to release the controller."
+                    : "The data read doesn’t match the NS58 3.7 baseline. Choose Disconnect from App to release the controller."
             } else if opened.installationBlockReason != nil {
                 connectionGuide.stringValue = "This app can only reinstall 3.7 on a matching Elves 2 already running 3.7. Use Firmware Library for official instructions. Nothing was installed."
             } else if choosingFile {
@@ -613,8 +620,8 @@ private final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
         beginInspection(resetTransport: false)
     }
     @objc func resetTransportAndInspect() {
-        guard modelGuide.allowsInspection(of: singleGeneration), !busy, session == nil, accessories.count == 1,
-              let accessory = accessories.values.first,
+        guard !Self.inspectionOnly, modelGuide.allowsInspection(of: singleGeneration),
+              !busy, session == nil, accessories.count == 1, let accessory = accessories.values.first,
               let generation = attachments.generation(for: accessory.registryID),
               safety.reason(for: accessory.registryID) == nil else { return }
         let alert = NSAlert()
@@ -632,8 +639,14 @@ private final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
         }
         beginInspection(resetTransport: true)
     }
+    // A second candidate invalidates the model choice even if the original
+    // attachment survives. Recheck it across both asynchronous boundaries.
+    private func stillSelected(_ accessory: AAUSBAccessory, generation: UUID) -> Bool {
+        singleGeneration == generation && modelGuide.allowsInspection(of: generation)
+            && attachments.isCurrent(registryID: accessory.registryID, generation: generation)
+    }
     private func beginInspection(resetTransport: Bool) {
-        guard modelGuide.allowsInspection(of: singleGeneration),
+        guard !resetTransport || !Self.inspectionOnly, modelGuide.allowsInspection(of: singleGeneration),
               !busy, session == nil, accessories.count == 1, let accessory = accessories.values.first,
               let generation = attachments.generation(for: accessory.registryID) else { return }
         guard safety.canInspect(registryID: accessory.registryID, busy: busy, hasClaim: session != nil,
@@ -652,8 +665,8 @@ private final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
                 let mode = resetTransport ? "explicit transport initialization and inspection" : "read-only inspection"
                 log("Exclusive USB claim granted, device trace \(deviceTraceID). Opening the NS58 mass-storage interface for \(mode).")
                 do {
-                    guard attachments.isCurrent(registryID: accessory.registryID, generation: generation) else {
-                        throw NS58Error.invalid("Accessory ownership changed while requesting access; no inspection commands sent")
+                    guard stillSelected(accessory, generation: generation) else {
+                        throw NS58Error.invalid("Controller selection changed while requesting access; no inspection commands sent")
                     }
                     let opened = try await Task.detached { () throws -> OpenSession in
                         let serialRef = IORegistryEntryCreateCFProperty(device.ioService, "USB Serial Number" as CFString,
@@ -688,9 +701,9 @@ private final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
                                 attachmentGeneration: generation, deviceTraceID: deviceTraceID)
                         } catch { transport.close(); throw error }
                     }.value
-                    guard attachments.isCurrent(registryID: accessory.registryID, generation: generation) else {
+                    guard stillSelected(accessory, generation: generation) else {
                         opened.transport.close()
-                        throw NS58Error.invalid("Accessory ownership changed during inspection; stale result discarded")
+                        throw NS58Error.invalid("Controller selection changed during inspection; stale result discarded")
                     }
                     session = opened
                     supportHistory.record(.inspectionPassed)
@@ -719,7 +732,7 @@ private final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
         }
     }
     @objc func chooseFirmware() {
-        guard !busy else { return }
+        guard !Self.inspectionOnly, !busy else { return }
         busy = true; refreshButtons()
         let panel = NSOpenPanel()
         panel.canChooseDirectories = false; panel.allowsMultipleSelection = false
@@ -750,7 +763,7 @@ private final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
         }
     }
     @objc func downloadFirmware() {
-        guard !busy else { return }
+        guard !Self.inspectionOnly, !busy else { return }
         selectedFirmware = nil
         firmwareMessage = nil
         firmwareAction = .downloading
@@ -806,7 +819,7 @@ private final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
         }
     }
     @objc func update() {
-        guard let opened = session, let selection = selectedFirmware,
+        guard !Self.inspectionOnly, let opened = session, let selection = selectedFirmware,
               safety.canInstall(registryID: opened.accessory.registryID, busy: busy, hasClaim: true,
                 hasFirmware: true, modelConfirmed: modelConfirmedRegistryID == opened.accessory.registryID,
                 baselineValidated: opened.installationBlockReason == nil,

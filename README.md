@@ -1,8 +1,14 @@
 # GuliKit Updater for macOS
 
+**This branch is a read-only [hybrid USB prototype](docs/usb-inspection-plan.md#hybrid-interface-prototype).**
+It uses AccessoryAccess to claim the device and IOUSBLib for interface I/O.
+Neither native configuration requests the temporary IOKit exception.
+No hardware validation yet. Firmware import, mirror download in the GUI,
+USB reset and installation are disabled; the catalog remains available.
+
 Check GuliKit firmware announcements for 11 controllers and open official
-download pages. The experimental USB updater can **reinstall 3.7 on one
-tested Elves 2 (NS58) profile**. It does not upgrade an older controller or
+download pages. The updater on **main**, not this prototype, can attempt a
+**3.7 reinstall on one tested Elves 2 (NS58) profile**. It does not upgrade an older controller or
 install on other models, including Elves 2 Pro (NS59). If yours already
 reports 3.7 and works normally, there's no need to reinstall.
 
@@ -45,8 +51,8 @@ swift run gulikit releases --json
 
 The CLI prints the **bundled** catalog, not live results. It never opens USB.
 Use [NativeUpdater](CONTRIBUTING.md#native-builds-and-permissions) in Xcode
-for the signed app. This is an ordinary Dock app using AccessoryAccess and
-IOUSBHost; no root access, privileged helper or installed driver.
+for the signed app. It retains the AccessoryAccess-provided IOUSBHost device;
+no root access, privileged helper or installed driver.
 
 ## Firmware sources
 
@@ -55,6 +61,7 @@ The app checks metadata on launch; a bundled, stale or incomplete result
 isn't proof that you're up to date. See [catalog behavior and official links](docs/firmware-version-checking.md)
 and [per-model update methods](docs/controller-update-methods.md).
 
+The import and mirror controls below refer to the main app, not the hybrid build.
 Prefer the [official NS58 page](https://www.gulikit.com/newsinfo/1071651.html).
 Complete any browser verification there. Importing an original or repacked ZIP
 requires a single matching BIN that passes the size, CRC and SHA-256 checks.
@@ -102,6 +109,9 @@ only for an intentional, authorized same-version experiment.
    version alone does not make installation safe.
 
 ### Reinstall on the validated profile only
+
+**Main app only.** The hybrid prototype stops at inspection. Do not switch
+apps on a claimed controller to continue these steps.
 
 1. After a matching 3.7 inspection, stop if everything works. Only if you
    intend to reinstall, check the physical **NS58** label again and select

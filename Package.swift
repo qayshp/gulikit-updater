@@ -38,7 +38,10 @@ let package = Package(
         .executableTarget(name: "GuliKitCLI", dependencies: ["NS58Core", "FirmwareDownload", "FirmwareCatalog"]),
         .testTarget(name: "FirmwareDownloadTests", dependencies: ["FirmwareDownload", "NS58Core"]),
         .testTarget(name: "NS58CoreTests", dependencies: ["NS58Core"]),
-        .testTarget(name: "USBTransportTests", dependencies: ["USBTransport"]),
+        .target(name: "USBTransportTestSupport", dependencies: ["USBTransport"],
+            path: "Tests/USBTransportTestSupport", publicHeadersPath: "include",
+            cSettings: [.unsafeFlags(["-fobjc-arc"])]),
+        .testTarget(name: "USBTransportTests", dependencies: ["USBTransport", "USBTransportTestSupport"]),
         .testTarget(name: "AccessoryReproCoreTests", dependencies: ["AccessoryReproCore"]),
         .testTarget(name: "FirmwareCatalogTests", dependencies: ["FirmwareCatalog"]),
     ]

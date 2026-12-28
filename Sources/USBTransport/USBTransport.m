@@ -1,5 +1,7 @@
 #import "USBTransport.h"
 #import <IOKit/IOKitLib.h>
+#import <IOKit/IOCFPlugIn.h>
+#import <IOKit/usb/IOUSBLib.h>
 #import <os/log.h>
 #import <objc/runtime.h>
 
@@ -50,14 +52,31 @@ static BOOL GUFail(NSError **error, NSString *message) {
 static void putLE32(uint8_t *p, uint32_t x) {
     for (int i = 0; i < 4; i++) p[i] = (uint8_t)(x >> (8 * i));
 }
-static uint32_t getLE32(const uint8_t *p) {
-    return p[0] | ((uint32_t)p[1] << 8) | ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24);
+
+static const UInt32 GUTimeoutMS = 10000;
+typedef IOUSBInterfaceInterface942 **GUInterface;
+
+static BOOL GUInterfaceError(NSError **error, NSString *operation, IOReturn result) {
+    return GUFail(error, [NSString stringWithFormat:@"IOUSBLib %@ failed (0x%08x): %s",
+        operation, (uint32_t)result, mach_error_string(result)]);
+}
+
+static IOCFPlugInInterface **GUCopyPlugin(io_service_t service, NSError **error) {
+    IOCFPlugInInterface **plugin = NULL;
+    SInt32 score = 0;
+    IOReturn kr = IOCreatePlugInInterfaceForService(service, kIOUSBInterfaceUserClientTypeID,
+        kIOCFPlugInInterfaceID, &plugin, &score);
+    if (kr != kIOReturnSuccess || !plugin) {
+        if (plugin) (*plugin)->Release(plugin);
+        GUInterfaceError(error, @"IOCreatePlugInInterfaceForService", kr ?: kIOReturnNotFound);
+        return NULL;
+    }
+    return plugin;
 }
 
 static NSSet<NSNumber *> *GUInterfaceIDs(io_service_t device, NSError **error) {
     io_iterator_t children = IO_OBJECT_NULL;
-    if (IORegistryEntryCreateIterator(device, kIOServicePlane,
-        kIORegistryIterateRecursively, &children) != KERN_SUCCESS) {
+    if (IORegistryEntryGetChildIterator(device, kIOServicePlane, &children) != KERN_SUCCESS) {
         GUFail(error, @"Cannot snapshot USB interfaces before configuration"); return nil;
     }
     NSMutableSet<NSNumber *> *ids = [NSMutableSet set];
@@ -74,25 +93,11 @@ static NSSet<NSNumber *> *GUInterfaceIDs(io_service_t device, NSError **error) {
     return ids;
 }
 
-@implementation GUUSBTransport {
-    IOUSBHostInterface *_interface;
-    IOUSBHostPipe *_input;
-    IOUSBHostPipe *_output;
-    uint8_t _inputAddress;
-    uint8_t _outputAddress;
-    uint32_t _tag;
-    BOOL _writeStarted;
-    GUBOTResetPolicy *_resetPolicy;
-}
-+ (NSString *)traceDeviceLifetime:(IOUSBHostDevice *)device {
-    return GUTraceLifetime(device, @"device", device.ioService);
-}
-- (instancetype)initWithDevice:(IOUSBHostDevice *)device error:(NSError **)error {
-    self = [super init];
-    if (!self) return nil;
-    _resetPolicy = [GUBOTResetPolicy new];
+// A claim is the only root of discovery. Never search by VID/PID, reopen the
+// device, seize an interface or fall back to a different transport.
+static IOCFPlugInInterface **GUCopyClaimedPlugin(IOUSBHostDevice *device, NSError **error) {
     NSSet<NSNumber *> *oldInterfaces = GUInterfaceIDs(device.ioService, error);
-    if (!oldInterfaces) return nil;
+    if (!oldInterfaces) return NULL;
     NSTimeInterval started = NSProcessInfo.processInfo.systemUptime;
     // AccessoryAccess grants exclusive ownership. Record public-method dispatch
     // for diagnosis, but do not choose behavior using a private wrapper class.
@@ -108,248 +113,228 @@ static NSSet<NSNumber *> *GUInterfaceIDs(io_service_t device, NSError **error) {
         overridesStandard ? @"YES" : @"NO", overridesMatching ? @"YES" : @"NO"]);
     const IOUSBConfigurationDescriptor *currentConfiguration = device.configurationDescriptor;
     BOOL needsConfiguration = !currentConfiguration || currentConfiguration->bConfigurationValue != 1;
-    if (needsConfiguration && ![device configureWithValue:1 matchInterfaces:NO error:error]) return nil;
+    if (needsConfiguration && ![device configureWithValue:1 matchInterfaces:NO error:error]) return NULL;
     GUTrace(needsConfiguration ? @"USB configuration 1 selected with matching suppressed"
         : @"USB configuration 1 already selected; redundant SET_CONFIGURATION skipped");
-    uint64_t selectedID = 0;
-    for (int attempt = 0; attempt < 100 && !_interface; attempt++) {
+    // Wait for publication only. After selection even a failed plug-in
+    // creation is terminal, including when the caller omitted NSError.
+    for (int attempt = 0; attempt < 100; attempt++) {
         io_iterator_t children = IO_OBJECT_NULL;
-        if (IORegistryEntryCreateIterator(device.ioService, kIOServicePlane,
-            kIORegistryIterateRecursively, &children) != KERN_SUCCESS) {
-            GUFail(error, @"Cannot enumerate claimed USB interfaces"); return nil;
+        IOReturn kr = IORegistryEntryGetChildIterator(device.ioService, kIOServicePlane, &children);
+        if (kr != kIOReturnSuccess) {
+            GUInterfaceError(error, @"enumerating claimed interfaces", kr);
+            return NULL;
         }
         io_service_t service;
         while ((service = IOIteratorNext(children))) {
             if (IOObjectConformsTo(service, "IOUSBHostInterface")) {
-                CFTypeRef number = IORegistryEntryCreateCFProperty(service, CFSTR("bInterfaceNumber"),
-                    kCFAllocatorDefault, 0);
-                BOOL matches = number && CFGetTypeID(number) == CFNumberGetTypeID()
-                    && [(__bridge NSNumber *)number intValue] == 3;
-                if (number) CFRelease(number);
-                uint64_t entryID = 0;
-                BOOL identified = IORegistryEntryGetRegistryEntryID(service, &entryID) == KERN_SUCCESS;
-                if (matches && identified) {
-                    _interface = [[IOUSBHostInterface alloc] initWithIOService:service
-                        options:IOUSBHostObjectInitOptionsNone queue:nil error:error interestHandler:nil];
-                    selectedID = entryID;
+                id number = CFBridgingRelease(IORegistryEntryCreateCFProperty(service,
+                    CFSTR("bInterfaceNumber"), kCFAllocatorDefault, 0));
+                if ([number isKindOfClass:NSNumber.class] && [number isEqual:@3]) {
+                    IOObjectRelease(children);
+                    uint64_t entryID = 0;
+                    kr = IORegistryEntryGetRegistryEntryID(service, &entryID);
+                    if (kr != kIOReturnSuccess) {
+                        IOObjectRelease(service);
+                        GUInterfaceError(error, @"identifying interface 3", kr);
+                        return NULL;
+                    }
+                    GUTrace([NSString stringWithFormat:
+                        @"IOUSBLib interface 3 registry=%llu selected in %.1f ms (pre-config interfaces=%lu retained ID=%@)",
+                        (unsigned long long)entryID, (NSProcessInfo.processInfo.systemUptime - started) * 1000,
+                        oldInterfaces.count, [oldInterfaces containsObject:@(entryID)] ? @"YES" : @"NO"]);
+                    IOCFPlugInInterface **plugin = GUCopyPlugin(service, error);
                     IOObjectRelease(service);
-                    break;
+                    return plugin;
                 }
             }
             IOObjectRelease(service);
         }
         IOObjectRelease(children);
-        if (!_interface && error && *error) return nil;
-        if (!_interface) [NSThread sleepForTimeInterval:0.02];
+        [NSThread sleepForTimeInterval:0.02];
     }
-    if (!_interface) { GUFail(error, @"NS58 USB interface 3 did not appear within 2 seconds"); return nil; }
-    GUTraceLifetime(_interface, @"interface", _interface.ioService);
-    const IOUSBInterfaceDescriptor *d = _interface.interfaceDescriptor;
-    if (d->bInterfaceNumber != 3 || d->bAlternateSetting != 0 || d->bInterfaceClass != 8
-        || d->bInterfaceSubClass != 6 || d->bInterfaceProtocol != 0x50 || d->bNumEndpoints != 2) {
-        GUFail(error, @"USB interface does not match the NS58 mass-storage updater");
+    GUFail(error, @"NS58 USB interface 3 did not appear within 2 seconds");
+    return NULL;
+}
+
+@implementation GUUSBTransport {
+    GUInterface _interface;
+    BOOL _opened;
+    UInt8 _inputRef;
+    UInt8 _outputRef;
+    uint32_t _tag;
+}
++ (NSString *)traceDeviceLifetime:(IOUSBHostDevice *)device {
+    return GUTraceLifetime(device, @"device", device.ioService);
+}
+- (instancetype)initWithDevice:(IOUSBHostDevice *)device error:(NSError **)error {
+    IOCFPlugInInterface **plugin = GUCopyClaimedPlugin(device, error);
+    if (!plugin) return nil;
+    return [self initWithOwnedPlugin:plugin error:error];
+}
+
+// Tests substitute the plug-in here, not a second device discovery path.
+// Release the intermediate reference after QueryInterface; do not Stop it.
+- (instancetype)initWithOwnedPlugin:(IOCFPlugInInterface **)plugin error:(NSError **)error {
+    self = [super init];
+    if (!self) { (*plugin)->Release(plugin); return nil; }
+    // The unversioned UUID does not guarantee the timed pipe API.
+    HRESULT hr = (*plugin)->QueryInterface(plugin, CFUUIDGetUUIDBytes(kIOUSBInterfaceInterfaceID942),
+        (LPVOID *)&_interface);
+    (*plugin)->Release(plugin);
+    if (hr != S_OK || !_interface) {
+        GUFail(error, [NSString stringWithFormat:@"IOUSBLib QueryInterface(942) failed (HRESULT 0x%08x)",
+            (uint32_t)hr]);
         [self close]; return nil;
     }
-    const IOUSBConfigurationDescriptor *config = _interface.configurationDescriptor;
-    const uint8_t *base = (const uint8_t *)config;
-    NSUInteger total = CFSwapInt16LittleToHost(config->wTotalLength);
-    BOOL inside = NO;
-    for (NSUInteger offset = 0; offset + 2 <= total;) {
-        uint8_t length = base[offset], type = base[offset + 1];
-        if (length < 2 || offset + length > total) break;
-        if (type == 4 && length >= 9) inside = base[offset+2] == 3 && base[offset+3] == 0;
-        if (inside && type == 5 && length >= 7) {
-            uint8_t address = base[offset+2];
-            uint16_t packet = base[offset+4] | (base[offset+5] << 8);
-            if ((base[offset+3] & 3) != 2 || packet != 64) {
-                GUFail(error, @"Unexpected NS58 endpoint geometry"); [self close]; return nil;
-            }
-            IOUSBHostPipe *pipe = [_interface copyPipeWithAddress:address error:error];
-            if (!pipe) { [self close]; return nil; }
-            if (pipe.endpointAddress != address || pipe.deviceAddress != device.deviceAddress) {
-                GUFail(error, @"USB pipe identity differs from the configured NS58");
-                [self close]; return nil;
-            }
-            if (address & 0x80) { _input = pipe; _inputAddress = address; }
-            else { _output = pipe; _outputAddress = address; }
-        }
-        offset += length;
+    IOReturn kr = (*_interface)->USBInterfaceOpen(_interface);
+    if (kr != kIOReturnSuccess) {
+        GUInterfaceError(error, @"USBInterfaceOpen", kr);
+        [self close]; return nil;
     }
-    if (!_input || !_output) {
-        GUFail(error, @"Missing NS58 bulk endpoint pair"); [self close]; return nil;
-    }
+    _opened = YES;
+    if (![self validateInterface:error]) { [self close]; return nil; }
     GUTrace([NSString stringWithFormat:
-        @"USB interface registry=%llu device=%lu IN=0x%02x OUT=0x%02x configured/opened in %.1f ms (pre-config interfaces=%lu retained ID=%@)",
-        (unsigned long long)selectedID, _input.deviceAddress, _inputAddress, _outputAddress,
-        (NSProcessInfo.processInfo.systemUptime - started) * 1000, oldInterfaces.count,
-        [oldInterfaces containsObject:@(selectedID)] ? @"YES" : @"NO"]);
+        @"IOUSBLib 942 open: NS58 IN=0x82 pipe=%u OUT=0x02 pipe=%u; inspection only",
+        _inputRef, _outputRef]);
     return self;
 }
-- (BOOL)transfer:(IOUSBHostPipe *)pipe data:(NSMutableData *)data
-    phase:(NSString *)phase error:(NSError **)error {
-    NSUInteger transferred = 0;
-    NSError *underlying = nil;
-    if (![pipe sendIORequestWithData:data bytesTransferred:&transferred completionTimeout:10 error:&underlying]) {
-        uint8_t address = pipe == _input ? _inputAddress : _outputAddress;
-        if (error) {
-            NSString *message = [NSString stringWithFormat:
-                @"%@ on endpoint 0x%02x failed (%lu/%lu bytes): %@ (%@, 0x%08x)",
-                phase, address, transferred, data.length, underlying.localizedDescription,
-                underlying.domain, (uint32_t)underlying.code];
-            NSMutableDictionary *info = [@{NSLocalizedDescriptionKey: message} mutableCopy];
-            if (underlying) info[NSUnderlyingErrorKey] = underlying;
-            *error = [NSError errorWithDomain:@"GuliKitUSB" code:2 userInfo:info];
-        }
-        return NO;
+
+- (BOOL)validateInterface:(NSError **)error {
+    IOUSBInterfaceInterface942 *api = *_interface;
+    UInt16 vendor = 0, product = 0;
+    IOReturn kr = api->GetDeviceVendor(_interface, &vendor);
+    if (kr != kIOReturnSuccess) return GUInterfaceError(error, @"GetDeviceVendor", kr);
+    kr = api->GetDeviceProduct(_interface, &product);
+    if (kr != kIOReturnSuccess) return GUInterfaceError(error, @"GetDeviceProduct", kr);
+    if (vendor != 0x33fa || product != 0xff02)
+        return GUFail(error, @"IOUSBLib device differs from the claimed updater profile");
+
+    const struct {
+        NSString *name;
+        IOReturn (*get)(void *, UInt8 *);
+        UInt8 expected;
+    } fields[] = {
+        {@"configuration", api->GetConfigurationValue, 1},
+        {@"interface number", api->GetInterfaceNumber, 3},
+        {@"alternate setting", api->GetAlternateSetting, 0},
+        {@"class", api->GetInterfaceClass, 8},
+        {@"subclass", api->GetInterfaceSubClass, 6},
+        {@"protocol", api->GetInterfaceProtocol, 0x50},
+        {@"endpoint count", api->GetNumEndpoints, 2}
+    };
+    for (size_t i = 0; i < sizeof(fields) / sizeof(fields[0]); i++) {
+        UInt8 value = 0;
+        kr = fields[i].get(_interface, &value);
+        if (kr != kIOReturnSuccess) return GUInterfaceError(error, fields[i].name, kr);
+        if (value != fields[i].expected)
+            return GUFail(error, [NSString stringWithFormat:@"Unexpected NS58 %@: %u",
+                fields[i].name, value]);
     }
-    return transferred == data.length || GUFail(error,
-        [NSString stringWithFormat:@"%@ short USB transfer: %lu of %lu bytes", phase, transferred, data.length]);
-}
-- (BOOL)resetBulkOnlyTransportWithError:(NSError **)error {
-    if (!_interface || !_input || !_output) return GUFail(error, @"USB transport is closed; reset refused");
-    // Consume the one-shot gate before the first control request. Never reset
-    // an active/previous SCSI transaction or recover-and-retry a firmware write.
-    if (![_resetPolicy beginWithCommandCount:_tag writingStarted:_writeStarted error:error]) return NO;
-    for (NSNumber *step in GUBOTResetPolicy.steps) {
-        NSError *underlying = nil;
-        NSString *phase;
-        BOOL success;
-        switch ((GUBOTResetStep)step.unsignedIntegerValue) {
-            case GUBOTResetStepClassReset: {
-                phase = @"class reset (interface 3)";
-                IOUSBDeviceRequest request = [GUBOTResetPolicy bulkOnlyResetRequest];
-                NSUInteger transferred = 0;
-                GUTrace(@"Explicit BOT initialization: class reset request START (no data phase)");
-                success = [_interface sendDeviceRequest:request data:nil bytesTransferred:&transferred
-                    completionTimeout:10 error:&underlying];
-                if (success && transferred != 0) {
-                    success = NO;
-                    GUFail(&underlying, @"Unexpected data in a zero-length BOT reset request");
-                }
-                break;
-            }
-            case GUBOTResetStepClearBulkIn:
-                phase = @"clear bulk IN halt";
-                GUTrace(@"Explicit BOT initialization: clear bulk IN START");
-                success = [_input clearStallWithError:&underlying];
-                break;
-            case GUBOTResetStepClearBulkOut:
-                phase = @"clear bulk OUT halt";
-                GUTrace(@"Explicit BOT initialization: clear bulk OUT START");
-                success = [_output clearStallWithError:&underlying];
-                break;
-            default:
-                [self close]; return GUFail(error, @"Invalid BOT reset plan; inspection stopped");
-        }
-        if (!success) {
-            if (error) {
-                NSString *message = [NSString stringWithFormat:
-                    @"Explicit BOT initialization failed at %@: %@ (%@, 0x%08x). No retry or firmware write.",
-                    phase, underlying.localizedDescription, underlying.domain, (uint32_t)underlying.code];
-                NSMutableDictionary *info = [@{NSLocalizedDescriptionKey: message} mutableCopy];
-                if (underlying) info[NSUnderlyingErrorKey] = underlying;
-                *error = [NSError errorWithDomain:@"GuliKitUSB" code:4 userInfo:info];
-            }
-            [self close]; return NO;
-        }
-        GUTrace([NSString stringWithFormat:@"Explicit BOT initialization: %@ PASS", phase]);
+    // IOUSBLib numbers its pipes from 1, independently of USB addresses.
+    for (UInt8 ref = 1; ref <= 2; ref++) {
+        UInt8 direction, number, type, interval;
+        UInt16 maxPacket;
+        kr = api->GetPipeProperties(_interface, ref, &direction, &number, &type, &maxPacket, &interval);
+        if (kr != kIOReturnSuccess) return GUInterfaceError(error, @"GetPipeProperties", kr);
+        if (type != kUSBBulk || number != 2 || maxPacket != 64)
+            return GUFail(error, @"Unexpected NS58 bulk endpoint number, type or packet size");
+        if (direction == kUSBIn && !_inputRef) _inputRef = ref;
+        else if (direction == kUSBOut && !_outputRef) _outputRef = ref;
+        else return GUFail(error, @"Expected one IN and one OUT NS58 bulk pipe");
     }
-    GUTrace(@"Explicit BOT initialization complete; first inspection command may now be sent");
     return YES;
 }
-- (NSData *)command:(const uint8_t *)cdb length:(NSUInteger)length input:(BOOL)input
-    payload:(NSData *)payload count:(NSUInteger)count error:(NSError **)error {
-    if (!_input || !_output) { GUFail(error, @"USB transport is closed"); return nil; }
-    NSMutableData *cbw = [NSMutableData dataWithLength:31];
-    uint8_t *p = cbw.mutableBytes;
-    memcpy(p, "USBC", 4); putLE32(p+4, ++_tag); putLE32(p+8, (uint32_t)count);
-    p[12] = input ? 0x80 : 0; p[13] = 0; p[14] = (uint8_t)length;
-    memcpy(p+15, cdb, length);
-    NSString *command = [NSString stringWithFormat:@"SCSI 0x%02x", cdb[0]];
-    if (![self transfer:_output data:cbw phase:[command stringByAppendingString:@" CBW OUT"] error:error]) return nil;
-    NSMutableData *data = input ? [NSMutableData dataWithLength:count] : [payload mutableCopy];
-    if (count && ![self transfer:input ? _input : _output data:data
-        phase:[command stringByAppendingString:input ? @" data IN" : @" data OUT"] error:error]) return nil;
-    NSMutableData *csw = [NSMutableData dataWithLength:13];
-    if (![self transfer:_input data:csw phase:[command stringByAppendingString:@" CSW IN"] error:error]) return nil;
-    const uint8_t *s = csw.bytes;
-    if (memcmp(s, "USBS", 4) || getLE32(s+4) != _tag || getLE32(s+8) != 0 || s[12] != 0) {
-        GUFail(error, [NSString stringWithFormat:@"Invalid or failed BOT status (status=%u residue=%u)",
-            s[12], getLE32(s+8)]); return nil;
-    }
-    return data ?: [NSData data];
-}
-- (NSData *)readCapacityWithError:(NSError **)error {
-    // Capacity is an initialization diagnostic, separate from the proven write
-    // path. Keep the command's declared data length at 8, but receive a complete
-    // endpoint packet so an unexpected 13-byte CSW is observable, not an overrun.
-    if (_writeStarted || !_input || !_output) {
-        GUFail(error, @"Capacity inspection is unavailable after writing or transport closure"); return nil;
-    }
-    NSMutableData *cbw = [NSMutableData dataWithLength:31];
-    uint8_t *p = cbw.mutableBytes;
-    memcpy(p, "USBC", 4); putLE32(p+4, ++_tag); putLE32(p+8, 8);
-    p[12] = 0x80; p[14] = 10; p[15] = 0x25;
-    if (![self transfer:_output data:cbw phase:@"SCSI 0x25 CBW OUT" error:error]) return nil;
-    NSData *packet = [self receiveInspectionPacket:@"capacity data" error:error];
-    if (!packet) return nil;
-    NSData *capacity = [GUBOTResponse capacityPayloadFromPacket:packet expectedTag:_tag error:error];
-    if (!capacity) { [self close]; return nil; }
-    NSData *status = [self receiveInspectionPacket:@"capacity CSW" error:error];
-    if (!status) return nil;
-    if (![GUBOTResponse validateCSW:status expectedTag:_tag error:error]) { [self close]; return nil; }
-    return capacity;
-}
-- (NSData *)receiveInspectionPacket:(NSString *)phase error:(NSError **)error {
-    NSMutableData *buffer = [NSMutableData dataWithLength:64];
-    NSUInteger transferred = 0;
-    NSError *underlying = nil;
+
+- (NSData *)receive:(NSString *)phase limit:(UInt32)limit error:(NSError **)error {
+    NSMutableData *buffer = [NSMutableData dataWithLength:limit];
+    UInt32 actual = limit;
     NSTimeInterval started = NSProcessInfo.processInfo.systemUptime;
-    BOOL success = [_input sendIORequestWithData:buffer bytesTransferred:&transferred
-        completionTimeout:10 error:&underlying];
-    NSTimeInterval milliseconds = (NSProcessInfo.processInfo.systemUptime - started) * 1000;
-    if (!success || transferred > buffer.length) {
-        NSString *message = [NSString stringWithFormat:
-            @"SCSI 0x25 %@ IN tag=%u endpoint=0x%02x failed (%lu/64 bytes, %.1f ms): %@ (%@, 0x%08x). Fresh connection required; no retry.",
-            phase, _tag, _inputAddress, transferred, milliseconds, underlying.localizedDescription,
-            underlying.domain, (uint32_t)underlying.code];
-        if (error) {
-            NSMutableDictionary *info = [@{NSLocalizedDescriptionKey: message} mutableCopy];
-            if (underlying) info[NSUnderlyingErrorKey] = underlying;
-            *error = [NSError errorWithDomain:@"GuliKitUSB" code:3 userInfo:info];
-        }
+    IOReturn kr = (*_interface)->ReadPipeTO(_interface, _inputRef, buffer.mutableBytes, &actual,
+        GUTimeoutMS, GUTimeoutMS);
+    NSTimeInterval ms = (NSProcessInfo.processInfo.systemUptime - started) * 1000;
+    if (kr != kIOReturnSuccess) {
+        // The count is still the requested capacity on error, not a measurement.
+        GUInterfaceError(error, [NSString stringWithFormat:@"%@ IN 0x82 tag=%u (%.1f ms)", phase, _tag, ms], kr);
         [self close]; return nil;
     }
-    NSData *packet = [buffer subdataWithRange:NSMakeRange(0, transferred)];
-    GUTrace([NSString stringWithFormat:@"SCSI 0x25 %@ IN tag=%u endpoint=0x%02x received=%lu/64 in %.1f ms bytes=%@",
-        phase, _tag, _inputAddress, transferred, milliseconds, [GUBOTResponse boundedHexDump:packet]]);
-    return packet;
+    if (actual > limit) {
+        GUFail(error, [NSString stringWithFormat:@"%@ IN overrun: %u of %u bytes", phase, actual, limit]);
+        [self close]; return nil;
+    }
+    buffer.length = actual;
+    GUTrace([NSString stringWithFormat:@"IOUSBLib %@ IN 0x82 tag=%u received=%u/%u in %.1f ms",
+        phase, _tag, actual, limit, ms]);
+    return buffer;
 }
+
+- (NSData *)readCapacityWithError:(NSError **)error {
+    const uint8_t cdb[10] = {0x25};
+    return [self readCommand:cdb byteCount:8 error:error];
+}
+
 - (NSData *)readBlocksAtLBA:(uint32_t)lba count:(uint16_t)count error:(NSError **)error {
-    if (_writeStarted || count == 0 || (uint64_t)lba + count > 119) {
+    if (count == 0 || (uint64_t)lba + count > 119) {
         GUFail(error, @"Read outside NS58 preflight bounds"); return nil;
     }
-    uint8_t cdb[10] = {0x28,0,(uint8_t)(lba>>24),(uint8_t)(lba>>16),(uint8_t)(lba>>8),(uint8_t)lba,
+    const uint8_t cdb[10] = {0x28,0,(uint8_t)(lba>>24),(uint8_t)(lba>>16),(uint8_t)(lba>>8),(uint8_t)lba,
         0,(uint8_t)(count>>8),(uint8_t)count,0};
-    return [self command:cdb length:10 input:YES payload:nil count:(NSUInteger)count * 4096 error:error];
+    return [self readCommand:cdb byteCount:(UInt32)count * 4096 error:error];
+}
+
+- (NSData *)readCommand:(const uint8_t *)cdb byteCount:(UInt32)count error:(NSError **)error {
+    if (!_opened) { GUFail(error, @"USB transport is closed"); return nil; }
+    BOOL capacity = cdb[0] == 0x25;
+    if (!capacity && cdb[0] != 0x28) { GUFail(error, @"Only inspection commands are supported"); return nil; }
+
+    // The only OUT transfer is a fixed read command wrapper. WritePipeTO
+    // returns a status, not a byte count. Never infer a successful command
+    // from this alone; require the exact data and a matching passing CSW.
+    uint8_t cbw[31] = {0};
+    memcpy(cbw, "USBC", 4); putLE32(cbw+4, ++_tag); putLE32(cbw+8, count);
+    cbw[12] = 0x80; cbw[14] = 10; memcpy(cbw+15, cdb, 10);
+    NSString *command = [NSString stringWithFormat:@"SCSI 0x%02x", cdb[0]];
+    IOReturn kr = (*_interface)->WritePipeTO(_interface, _outputRef, cbw, sizeof(cbw),
+        GUTimeoutMS, GUTimeoutMS);
+    if (kr != kIOReturnSuccess) {
+        GUInterfaceError(error, [NSString stringWithFormat:@"%@ CBW OUT 0x02 tag=%u", command, _tag], kr);
+        [self close]; return nil;
+    }
+    // Keep the full-packet capacity diagnostic: an early 13-byte CSW
+    // must reach the parser instead of overrunning an 8-byte buffer.
+    NSData *data = [self receive:[command stringByAppendingString:@" data"]
+        limit:capacity ? 64 : count error:error];
+    if (!data) return nil;
+    if (capacity) {
+        data = [GUBOTResponse capacityPayloadFromPacket:data expectedTag:_tag error:error];
+        if (!data) { [self close]; return nil; }
+    } else if (data.length != count) {
+        GUFail(error, [NSString stringWithFormat:@"READ(10) short data: %lu of %u bytes", data.length, count]);
+        [self close]; return nil;
+    }
+    NSData *status = [self receive:[command stringByAppendingString:@" CSW"]
+        limit:capacity ? 64 : 13 error:error];
+    if (!status || ![GUBOTResponse validateCSW:status expectedTag:_tag error:error]) {
+        [self close]; return nil;
+    }
+    return data;
+}
+
+- (BOOL)resetBulkOnlyTransportWithError:(NSError **)error {
+    return GUFail(error, @"Transport reset disabled in the inspection-only IOUSBLib prototype");
 }
 - (BOOL)writeBlocksAtLBA:(uint32_t)lba data:(NSData *)data error:(NSError **)error {
-    // Only the two capture-derived writes are expressible here, in order.
-    BOOL valid = (!_writeStarted && lba == 10 && data.length == 13*4096)
-        || (_writeStarted && lba == 1 && data.length == 3*4096);
-    if (!valid) return GUFail(error, @"Write does not match NS58 firmware transaction");
-    if (!_writeStarted) _writeStarted = YES;
-    uint16_t count = (uint16_t)(data.length / 4096);
-    uint8_t cdb[10] = {0x2a,0,(uint8_t)(lba>>24),(uint8_t)(lba>>16),(uint8_t)(lba>>8),(uint8_t)lba,
-        0,(uint8_t)(count>>8),(uint8_t)count,0};
-    BOOL success = [self command:cdb length:10 input:NO payload:data count:data.length error:error] != nil;
-    // A failed command, or completion of metadata, permanently closes this writer.
-    if (!success || lba == 1) { _output = nil; _input = nil; }
-    return success;
+    return GUFail(error, @"Firmware writes disabled in the inspection-only IOUSBLib prototype");
 }
 - (void)close {
-    _input = nil; _output = nil;
-    [_interface destroy]; _interface = nil;
+    if (!_interface) return;
+    if (_opened) {
+        _opened = NO;
+        IOReturn kr = (*_interface)->USBInterfaceClose(_interface);
+        GUTrace([NSString stringWithFormat:@"IOUSBLib USBInterfaceClose result=0x%08x", (uint32_t)kr]);
+    }
+    (*_interface)->Release(_interface);
+    _interface = NULL;
 }
 - (void)dealloc { [self close]; }
 @end

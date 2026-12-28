@@ -9,7 +9,79 @@ Only the local variant with the class exception read Pink's 3.7 label.
 later passed with that exception. The procedure below is for read-only
 reproduction, not approval for another run or for installation.
 
+## Hybrid interface prototype
+
+**Scope:** `prototype/accessoryaccess-iousblib`, based on `24d22c1`. Investigate
+whether the sandbox permits interface access **without** adding
+`AppleUSBHostFrameworkInterfaceClient`. This differs from the old CLI (no
+AccessoryAccess claim) and the matched Release pair below (IOUSBHost for both
+layers). Do not apply the B override here.
+
+- [App](../Sources/GuliKitUpdater/App.swift): retain the model prompt,
+  AccessoryAccess claim, device lifetime, serial gate, capacity check, version
+  probe, strict baseline and fresh-session rules. Recheck that the original
+  controller is still the sole selected NS58 after the claim and before
+  publishing results. A second candidate clears the selection.
+- [Transport](../Sources/USBTransport/USBTransport.m): use the claimed
+  `IOUSBHostDevice` for configuration as before. Look only at direct
+  IOService children of that device. Wait for interface 3 publication, then
+  use one plug-in query for `IOUSBInterfaceInterface942` and one ordinary
+  open. No global lookup, second device open, seize, retry or fallback.
+  Follow [Apple’s plug-in example](https://developer.apple.com/library/archive/documentation/DeviceDrivers/Conceptual/USBBook/USBDeviceInterfaces/USBDevInterfaces.html)
+  for separate plug-in and interface references.
+- Match `33fa:ff02`, configuration 1, interface 3/alternate 0, class
+  `08/06/50`, and exactly two 64-byte bulk endpoints, IN `0x82` and OUT `0x02`.
+  Use discovered pipe references, not addresses. Only READ CAPACITY
+  and READ(10) command wrappers go OUT. The former expects 8 bytes, the
+  latter 23 × 4,096 bytes in the app. Require a matching 13-byte success
+  status with zero residue after each. Close on transfer or response error.
+- No reset or firmware writes, even via the transport API. The SDK’s
+  `WritePipeTO` takes size by value, unlike the previous OUT byte-count check.
+  Command submission alone is not an acknowledgement. A future writer needs
+  a separate decision about transfer assurance and independent validation.
+  FatFs, both planners and the main-branch control remain unchanged.
+
+### Offline checkpoint (December 27, 2026)
+
+Arm64 macOS 27.3 (26C62), Xcode 27.3 (27C47), Swift 6.4.4. The tested
+revision introduced the hybrid suite; locate it with
+`git log --diff-filter=A -- Tests/USBTransportTests/IOUSBLibTransportTests.swift`.
+From the root, with pinned packages cached:
+
+```sh
+swift build --disable-automatic-resolution
+swift test --disable-automatic-resolution --filter IOUSBLibTransportTests
+swift test --disable-automatic-resolution
+swift run --skip-build gulikit releases --json
+```
+
+- Seven [hybrid tests](../Tests/USBTransportTests/IOUSBLibTransportTests.swift)
+  inject a [mock plug-in](../Tests/USBTransportTestSupport/USBTransportTestSupport.m)
+  just before QueryInterface. They exercise the real query UUID, failed
+  opens, endpoint order, profile mismatches, exact wrappers, timeouts at
+  all six stages, malformed replies, cleanup, and reset/write refusal.
+  No device discovery, real plug-in creation or sandbox decision is simulated.
+- 191 tests total, seven skipped without [private inputs](../CONTRIBUTING.md#saved-files-and-optional-checks);
+  191 passed with them. Eleven bundled catalog entries. Separate
+  [FatFs capture replay](fatfs-copy-prototype.md#ns58-evidence) matched both
+  original buffers on both fills; two negative baselines rejected.
+- Local Apple Development NativeUpdater Debug and Release 0.1.0 (2) passed
+  strict signature checks. Both used [stock entitlements](../Config/GuliKitUpdater.entitlements):
+  Claim USB Accessory, standard USB and sandbox present; no temporary
+  exception. Binary imports include plug-in creation and IOUSBHostDevice,
+  not IOUSBHostInterface or IOUSBHostPipe. No launch, install, controller,
+  provisioning change or distribution. The installed beta is separate.
+
+**Next, only with approval:** one fresh, single-NS58 inspection in the
+verified local Release. Record handoff, exclusive claim, interface publication,
+plug-in/query/open result, endpoint validation, both reads, label, baseline and
+whether ownership holds. Stop at first failure or after inspection. No reset,
+reinstall, fallback or retry. A pass would establish a development-signed
+read path on that Mac, not write safety, TestFlight access or App Review.
+
 ## Matched Release comparison
+
+Historical IOUSBHost control and treatment, **not** the hybrid branch.
 
 Use the same source revision, Mac, Apple Development identity and profile,
 bundle ID, Release optimization, hardened runtime and instrumentation.
@@ -231,9 +303,9 @@ kept AccessoryAccess for the claim but used IOUSBLib for interface I/O.
 [Apple DTS](https://developer.apple.com/forums/thread/857720) suggests filing
 a duplicate of **FB25324561**. That is someone else's report, not ours.
 With separate approval, use our [single-app A/B evidence](hardware-validation-2026-12-25.md#matched-local-release-results)
-in a report. A hybrid interface experiment would be distinct from the old
-CLI ownership attempts. Preserve the tested path as the control; neither
-filing a report nor changing the transport is authorized by this note.
+in a report. See the [separate interface experiment](#hybrid-interface-prototype)
+above. Keep the tested path as the control; no Apple report was sent as
+part of this experiment.
 
 ## Run record
 

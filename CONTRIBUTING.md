@@ -46,7 +46,7 @@ alone is not a UI or hardware test.
 | Version lookup | [FirmwareCatalog](Sources/FirmwareCatalog) · [catalog guide](docs/firmware-version-checking.md) | `FirmwareCatalogTests`; verify model **and component**, stale/partial results, no new install eligibility. |
 | File import or mirror | [FirmwareDownload](Sources/FirmwareDownload) | `FirmwareDownloadTests`; positive and negative inputs, pin and rejection behavior. |
 | Profile, state, images | [NS58Core](Sources/NS58Core) · [CLI](Sources/GuliKitCLI/main.swift) | `NS58CoreTests`; include refusal, stale attachment and no-retry cases. |
-| USB or lifecycle | [App](Sources/GuliKitUpdater/App.swift) · [USBTransport](Sources/USBTransport/USBTransport.m) | `USBTransportTests` and `AccessoryReproCoreTests` cover response/reset policy and control state. Report real I/O separately. |
+| USB or lifecycle | [App](Sources/GuliKitUpdater/App.swift) · [USBTransport](Sources/USBTransport/USBTransport.m) | `USBTransportTests` includes [mock IOUSBLib](Tests/USBTransportTests/IOUSBLibTransportTests.swift) and response/reset policy; `AccessoryReproCoreTests` covers control state. Report real I/O separately. |
 | FatFs planner | [FatFs guide](docs/fatfs-copy-prototype.md) | `FatImageLabTests` for RAM operations, parity and failure paths; separate capture replay for successful full preparation. |
 | App presentation | [App sources](Sources/GuliKitUpdater) | Compile the native target. Verify intended controls in the actual GUI when authorized; note any untested flows. |
 
@@ -91,6 +91,10 @@ NS58_TEST_LINUX_ROOT=/path/to/linux-root-final.bin swift test
   logs, provisioning profiles and signing keys are not checkout dependencies.
 
 ## Native builds and permissions
+
+On the [hybrid branch](docs/usb-inspection-plan.md#hybrid-interface-prototype),
+use the stock entitlement file for both configurations. Do not apply the
+historical A/B or TestFlight entitlement override to this experiment.
 
 For a compile-only Xcode check use `scripts/build-app.sh --unsigned`
 with a **fresh** `GULIKIT_DERIVED_DATA` path outside synced folders. For

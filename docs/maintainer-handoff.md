@@ -1,5 +1,12 @@
 # NS58 updater: status and next work
 
+**Branch checkpoint, 2026-12-27: [hybrid USB prototype](usb-inspection-plan.md#hybrid-interface-prototype).**
+Use `prototype/accessoryaccess-iousblib` (based on `24d22c1`) for the
+exception-free, inspection-only experiment. Use `main` as the control.
+The hybrid is locally built, not installed or hardware-tested. The next
+question is whether the sandbox permits the new interface path on an NS58.
+No controller action is authorized by this checkpoint.
+
 **2026-12-25: Internal TestFlight build 4 passed on
 [Pink](hardware-validation-2026-12-25.md#testflight-build-4-on-pink) and
 [Black](hardware-validation-2026-12-25.md#testflight-build-4-on-black).**
@@ -26,7 +33,7 @@ reference. See [the goal and next checks](#direction-and-decision-points).
    git ls-remote --symref origin HEAD 'refs/heads/*' 'refs/tags/*'
    ```
 
-2. Start on `main`. It advanced from `e079c6e` to the FatFs prototype
+2. For ordinary development start on `main`. It advanced from `e079c6e` to the FatFs prototype
    `0acdbda` by fast-forward. This brings the guided UI and RAM-only FatFs
    planner into the default checkout, not a new release or hardware result.
    Compare `git diff --stat fb36011 HEAD` before assuming the same implementation.
