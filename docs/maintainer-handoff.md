@@ -1,5 +1,26 @@
 # NS58 updater: status and next work
 
+**Pause point · December 29, 2026.** Start on `main`. The shipping-path
+code, tests, entitlements and Xcode project are unchanged from `24d22c1`.
+The [experiment index](../research/README.md) explains what is active,
+archived or intentionally private. The complete hybrid `bda4a4b` is in
+main's ancestry, not its active source. **Do not fast-forward the control
+to an inspection-only tree or assume the two apps are interchangeable.**
+
+- **Without hardware:** run the [public baseline](../CONTRIBUTING.md#establish-a-baseline),
+  then [reproduce the seven hybrid mocks](../research/README.md#reproduce-the-hybrid-without-changing-your-checkout).
+  One review item: the hybrid rechecks the sole selected model after claim
+  and before publishing. Compare `stillSelected` there to the generation-only
+  checks in [main](../Sources/GuliKitUpdater/App.swift). A transient second
+  candidate can clear the choice without replacing the original generation.
+  This is a source observation, not a reproduced device failure. An offline
+  regression should invalidate stale results even after that candidate leaves.
+- **With owner approval only:** decide between the
+  [hybrid sandbox experiment](usb-inspection-plan.md#hybrid-interface-prototype)
+  and [guided beta UI verification](#direction-and-decision-points).
+  Keep them separate. No standing approval for either. No reset or reinstall
+  is needed to answer the interface question.
+
 **2026-12-25: Internal TestFlight build 4 passed on
 [Pink](hardware-validation-2026-12-25.md#testflight-build-4-on-pink) and
 [Black](hardware-validation-2026-12-25.md#testflight-build-4-on-black).**
@@ -8,10 +29,15 @@ Claim USB Accessory and the single IOKit class exception from local B.
 Stock Release lacks the exception. This was an internal test, not App Review.
 
 **December 27, 2026: [internal TestFlight 0.1.0 (5)](fatfs-copy-prototype.md#installed-build-5)
-installed, not launched.** Source `10dce19` asks for the [rear code](../README.md#hardware-experiment)
+installed; not launched in that check.** Source `10dce19` asks for the [rear code](../README.md#hardware-experiment)
 before inspection and includes the `2e51ceb` [restart prompt fix](../README.md#reinstall-on-the-validated-profile-only).
 Both UI changes have offline evidence only; build 4 remains the hardware
-reference. See [the goal and next checks](#direction-and-decision-points).
+reference. On December 29 the installed bundle still reported 0.1.0 (5);
+strict signature verification passed with Claim, sandbox, standard USB and
+the single class exception. No launch or controller test. Internal owner-only
+distribution is the [last documented assignment](fatfs-copy-prototype.md#installed-build-5);
+an authorized maintainer must recheck TestFlight availability, expiration and
+group membership in App Store Connect. No public release is recorded.
 
 ## Resume in a new environment
 
@@ -26,16 +52,15 @@ reference. See [the goal and next checks](#direction-and-decision-points).
    git ls-remote --symref origin HEAD 'refs/heads/*' 'refs/tags/*'
    ```
 
-2. Start on `main`. It advanced from `e079c6e` to the FatFs prototype
-   `0acdbda` by fast-forward. This brings the guided UI and RAM-only FatFs
-   planner into the default checkout, not a new release or hardware result.
-   Compare `git diff --stat fb36011 HEAD` before assuming the same implementation.
+2. Compare `git diff --stat 24d22c1 HEAD -- Sources Tests Config Package.swift GuliKitUpdater.xcodeproj`
+   to check whether the app has moved since this checkpoint. FatFs was
+   integrated at `0acdbda`; the retired FatFs branch is **not** the hybrid.
    The December 12 [handoff draft](historical-maintainer-handoff-2026-12-12.md)
    and [inspection draft](historical-usb-inspection-plan-2026-12-12.md)
-   are historical only. Match each test result below to its dated source revision.
-3. After the fast-forward, the prototype branch was deleted; only `main`
-   remained on GitHub. At the December 13 review there were no
-   [issues](https://github.com/qayshp/gulikit-updater/issues),
+   are historical only.
+3. December 29 GitHub check: default `main`, one additional branch
+   `prototype/accessoryaccess-iousblib` at `bda4a4b` (preserved).
+   No [issues](https://github.com/qayshp/gulikit-updater/issues),
    [PRs](https://github.com/qayshp/gulikit-updater/pulls), Git tags,
    [GitHub releases](https://github.com/qayshp/gulikit-updater/releases)
    or [Actions runs](https://github.com/qayshp/gulikit-updater/actions).
@@ -67,7 +92,17 @@ are different checks.
 
 ### Offline verification
 
-December 27, 2026 (PST), guided UI based on `2e51ceb`, macOS 27.3 arm64,
+December 29, 2026, arm64 macOS 27.3, Xcode 27.3 / Swift 6.4.4. App tree
+`24d22c1`: SwiftPM build, unsigned NativeUpdater Debug and Release, 11 bundled
+records, 184 Swift tests (seven skipped by default; all passed with fixtures).
+[Planner replay](fatfs-copy-prototype.md#ns58-evidence) matched both buffers
+on both fills and rejected two invalid baselines. The separate `bda4a4b`
+archive passed seven focused tests. The [offline tools](../research/README.md#historical-firmware-inventory)
+introduced in this consolidation passed six synthetic tests on Python 3.9.6;
+19 local ZIPs matched their inventory. The remaining KK3 survey was counted
+from metadata, not downloaded. No app launch, device action or upload.
+
+December 27, 2026 (PST), guided UI source `10dce19` (based on `2e51ceb`), macOS 27.3 arm64,
 Xcode 27.3: 184 tests passed with all private fixtures, none skipped.
 Bundled catalog: 11 records. A temporary view-only harness rendered the
 main window in 17 simulated states at 580×390 and 540×365 without clipping

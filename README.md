@@ -29,6 +29,10 @@ installed permissions match build 4. No controller test on build 5 yet.
   is a short project brief for coding agents.
 - **Investigating USB?** Start with the [TestFlight and Release evidence](docs/hardware-validation-2026-12-25.md)
   and [read-only test procedure](docs/usb-inspection-plan.md).
+- **Looking for an experiment?** The [experiment index](research/README.md)
+  covers the archived IOUSBLib app, reproduction projects, offline FAT
+  inspector and firmware inventory. The hybrid is in Git history, **not**
+  the transport built from `main`.
 - **Have a base ES?** See the optional [snapshot request](docs/es-updater-snapshot-request.md)
   for macOS, Linux and Windows. Measurements alone help.
 

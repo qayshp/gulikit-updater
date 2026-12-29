@@ -9,6 +9,9 @@ Elves 2 (NS58) **3.7 → 3.7 reinstall**, not a universal flasher.
 2. Follow the [contributor guide](CONTRIBUTING.md) for the task's source,
    tests, prerequisites and privacy rules. Read only the relevant deeper
    guide. The [README](README.md) describes this checkout's UI.
+3. Check the [experiment index](research/README.md) before reviving an
+   old approach. Merged history can contain a different, inspection-only
+   app. Use the pinned revision separately; don't replace the control.
 
 ## Constraints
 
@@ -40,4 +43,6 @@ unknowns and next completion criterion. Keep historical results dated; link
 new evidence instead of rewriting history. Never turn a proposal into approval
 or a virtual test into a hardware claim. Routine work needs only relevant
 updates; use the [milestone review](CONTRIBUTING.md#milestone-review) for
-larger transitions.
+larger transitions. Index new experiments by revision with a safe replay
+and stop condition. Review what leaves the machine, including attribution,
+artifacts and logs, not just the tracked diff.

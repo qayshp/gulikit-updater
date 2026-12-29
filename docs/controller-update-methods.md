@@ -76,7 +76,10 @@ substitutes for the other two.**
 - A future reader could derive FAT type from the number of data clusters,
   distinguish partitioned from whole-volume images, and use a profile's
   label **or** version file. Distinguish "not captured" from "absent".
-  This is a proposal, not current generic support. The reported ~464 KiB
+  The [offline inspector](../research/README.md#saved-volume-prefixes) can
+  already describe an unpartitioned saved prefix, not a connected device,
+  a partition map or an update plan. Generic app support remains a proposal.
+  The reported ~464 KiB
   usable capacity of a base ES made FAT12 plausible; it was a screenshot,
   not a measured disk layout.
 - The two [NS58 reference transfers](hardware-validation-2026-12-05.md)
@@ -102,7 +105,7 @@ again. These measurements are independent of the application source revision.
 | TT 8.0.05 vs 8.1.05 | Both main files changed. The 58,972-byte Bluetooth V05 file had the same SHA-256. | Compare by component, not package number. |
 | KK3 | NS39 3.6 vs 3.6a had the same member name with different digests. NS38 5.8 was unchanged in the 5.9 combo package. | Record variant, member name and digest. A reported version cannot distinguish all builds. |
 
-For replication, ask for a **redacted manifest**, not private binaries
+For replication, use the [redacted inventory and checker](../research/README.md#historical-firmware-inventory), not private binaries
 ([fixture policy](../CONTRIBUTING.md#saved-files-and-optional-checks)).
 Sources included the [historical mirror index](https://www.touslesdrivers.com/index.php?v_code=2479&v_page=26)
 and the retained NS58 V3.7 file. For independently obtained samples record
@@ -116,8 +119,9 @@ than binary similarity.
 
 ## What is worth testing next for other models
 
-This is separate from the [priority NS58 inspection comparison](usb-inspection-plan.md).
-There is no validated second unit or new write profile. For the base ES,
+This is separate from the [NS58 interface investigation](usb-inspection-plan.md).
+[Two NS58 units](hardware-validation-2026-12-25.md#testflight-build-4-on-black)
+passed the same profile. No second **model** or upgrade path is qualified. For the base ES,
 the [snapshot guide](es-updater-snapshot-request.md) accepts measurements
 alone or an optional verified 64 KiB prefix. That prefix is useful for
 geometry and directory comparison, not a complete disk or a write trace.

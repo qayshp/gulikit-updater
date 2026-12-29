@@ -9,6 +9,26 @@ Only the local variant with the class exception read Pink's 3.7 label.
 later passed with that exception. The procedure below is for read-only
 reproduction, not approval for another run or for installation.
 
+## Hybrid interface prototype
+
+For the exception-free alternative, use the [isolated experiment](../research/README.md#reproduce-the-hybrid-without-changing-your-checkout)
+at `bda4a4b`, **not** the A/B overrides below. The prototype retains
+AccessoryAccess and the device configuration path but queries IOUSBLib
+on claimed interface 3. Its seven mock tests begin at the plug-in query;
+they do not exercise the real sandbox, service publication or plug-in creation.
+The app and transport refuse resets and firmware writes. Synchronous
+`WritePipeTO` reports status, not the independent OUT byte count checked by
+the original transport. Do not infer safe firmware delivery from a read.
+
+Only after separate approval: verify the exact local Release signature
+(Claim, sandbox and standard USB, no temporary exception) and inspection-only
+window, then use [one inspection](#one-inspection-per-arm) with one freshly
+attached NS58. Record handoff, claim, child discovery, plug-in query, open,
+endpoint validation, capacity, label, baseline and ownership stability.
+Stop at the first error or after the read and observation window. No
+fallback, second click, reset or install. A pass applies to that build and
+Mac only. This is separate from the installed TestFlight 5 UI test.
+
 ## Matched Release comparison
 
 Use the same source revision, Mac, Apple Development identity and profile,
@@ -112,7 +132,9 @@ differ from the intended arm. Keep signing details private. For historical
 comparison, the installed beta was `/Applications/GuliKit Updater.app`,
 `net.qays.ControllerFirmwareUtility`, 0.1.0 (3), TestFlight Beta Distribution
 without the class exception. [Build 4](fatfs-copy-prototype.md#installed-build-4)
-replaced it at the same path with the exception. Neither is the local Release control.
+replaced it at the same path with the exception, then
+[build 5](fatfs-copy-prototype.md#installed-build-5) retained it.
+None is the local Release control or the archived hybrid.
 
 Start this stream **before launch**. Keep the terminal output privately;
 the live kernel denial did not appear in the later historical query.
@@ -231,8 +253,8 @@ kept AccessoryAccess for the claim but used IOUSBLib for interface I/O.
 [Apple DTS](https://developer.apple.com/forums/thread/857720) suggests filing
 a duplicate of **FB25324561**. That is someone else's report, not ours.
 With separate approval, use our [single-app A/B evidence](hardware-validation-2026-12-25.md#matched-local-release-results)
-in a report. A hybrid interface experiment would be distinct from the old
-CLI ownership attempts. Preserve the tested path as the control; neither
+in a report. The [hybrid](#hybrid-interface-prototype) is distinct from
+the old CLI ownership attempts. Preserve the tested path as the control; neither
 filing a report nor changing the transport is authorized by this note.
 
 ## Run record

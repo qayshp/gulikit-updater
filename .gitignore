@@ -4,5 +4,13 @@ dist/
 *.bin
 *.zip
 *.mobileprovision
+*.provisionprofile
+*.pcap
+*.pcapng
+*.img
+*.xcarchive/
+*.pkg
+*.p12
+__pycache__/
 .DS_Store
 xcuserdata/

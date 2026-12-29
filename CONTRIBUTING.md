@@ -49,6 +49,8 @@ alone is not a UI or hardware test.
 | USB or lifecycle | [App](Sources/GuliKitUpdater/App.swift) · [USBTransport](Sources/USBTransport/USBTransport.m) | `USBTransportTests` and `AccessoryReproCoreTests` cover response/reset policy and control state. Report real I/O separately. |
 | FatFs planner | [FatFs guide](docs/fatfs-copy-prototype.md) | `FatImageLabTests` for RAM operations, parity and failure paths; separate capture replay for successful full preparation. |
 | App presentation | [App sources](Sources/GuliKitUpdater) | Compile the native target. Verify intended controls in the actual GUI when authorized; note any untested flows. |
+| Archived hybrid | [Isolated reproduction](research/README.md#reproduce-the-hybrid-without-changing-your-checkout) | Seven mock tests at the pinned revision. A zero-test filter on ordinary main does not count. |
+| Saved snapshots and research data | [Offline tools](research/README.md#saved-volume-prefixes) | Python 3.9+ on macOS/Linux: `python3 -B -m unittest discover -s research` and `python3 -B research/check_inventory.py`. No device or private files needed. |
 
 ### Saved files and optional checks
 
@@ -141,6 +143,9 @@ are separate, explicitly authorized operations.
 
 ## Milestone review
 
+Based on the [portable handoff standard](https://gist.github.com/qayshp/0238dd40b2e951c3fa985c6e8af80c61/93c3e27cf8ace05f9883520d63aca439ef65f54a).
+These steps stand alone; the gist and any particular coding tool are optional.
+
 Periodically, or when changing the default branch, distribution channel
 or write profile, compare the handoff to Git refs, issue/PR/release state,
 source, tests and signed artifacts. Verify the public baseline without
@@ -148,4 +153,18 @@ private inputs. Recheck relevant references, report anything inaccessible
 and summarize private findings without publishing evidence files. Have
 someone starting from README alone identify the next test, its prerequisites
 and stop condition. Fix gaps and leave one dated continuation point.
-Routine changes need only the relevant part of this process.
+
+- Inventory worktrees, stashes, untracked and ignored project files and
+  adjacent experiments. Distinguish commits reachable in history from code
+  actually built. Keep private files local and link a safe substitute.
+- Compare source, installed bundle and distribution records separately.
+  Record the date, revision, environment and whether each check was run,
+  reviewed only or blocked. Include schedules and release triggers if added.
+- Check public author/committer metadata, artifacts, issue attachments,
+  external integrations and logs. Respect deliberate public attribution;
+  flag unexpected exposure privately. Don't rewrite history or change access
+  without explicit approval.
+- Ask a fresh reader to reproduce the safe baseline without chat context,
+  find unresolved decisions and distinguish completed failures from the
+  next useful test. Fix specific gaps. Routine changes need only the
+  relevant part of this process.
