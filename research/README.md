@@ -90,8 +90,9 @@ The [checker](check_inventory.py) counts 32 local and 54 index member
 digests, two in common (84 distinct). The same KK3 5.7 ZIP has two names.
 Pass one or more **already obtained** regular ZIP paths to check their
 archive and BIN membership, sizes and hashes in memory. Unknown archives
-fail. No downloads or extraction. The default command verifies counts only;
-the [six tests](test_offline.py) use synthetic data. Never add private
+fail. No downloads or extraction. The default command checks metadata format
+and reports counts; compare totals above manually. It does not verify the
+contents of any ZIP. The [six tests](test_offline.py) use synthetic data. Never add private
 files or use these results to authorize a downgrade.
 
 ## What stays outside Git

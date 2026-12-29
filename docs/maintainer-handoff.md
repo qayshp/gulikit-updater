@@ -13,8 +13,11 @@ to an inspection-only tree or assume the two apps are interchangeable.**
   and before publishing. Compare `stillSelected` there to the generation-only
   checks in [main](../Sources/GuliKitUpdater/App.swift). A transient second
   candidate can clear the choice without replacing the original generation.
-  This is a source observation, not a reproduced device failure. An offline
-  regression should invalidate stale results even after that candidate leaves.
+  This is a source observation, not a reproduced device failure.
+  [Model guide tests](../Tests/NS58CoreTests/NS58ModelGuideTests.swift)
+  cover the cleared choice. What remains: an offline app regression for
+  A → A+B → A while waiting. Expect no commands after a stale claim and
+  no published session after a stale read, even when B has left.
 - **With owner approval only:** decide between the
   [hybrid sandbox experiment](usb-inspection-plan.md#hybrid-interface-prototype)
   and [guided beta UI verification](#direction-and-decision-points).
@@ -98,9 +101,12 @@ records, 184 Swift tests (seven skipped by default; all passed with fixtures).
 [Planner replay](fatfs-copy-prototype.md#ns58-evidence) matched both buffers
 on both fills and rejected two invalid baselines. The separate `bda4a4b`
 archive passed seven focused tests. The [offline tools](../research/README.md#historical-firmware-inventory)
-introduced in this consolidation passed six synthetic tests on Python 3.9.6;
+introduced at `29aa62c` passed six synthetic tests on Python 3.9.6;
 19 local ZIPs matched their inventory. The remaining KK3 survey was counted
-from metadata, not downloaded. No app launch, device action or upload.
+from metadata, not downloaded. An independent reader verified the two
+parents and unchanged app, reproduced the six tests and inventory counts
+from the README, and identified the remaining selection check above.
+No app launch, device action or upload.
 
 December 27, 2026 (PST), guided UI source `10dce19` (based on `2e51ceb`), macOS 27.3 arm64,
 Xcode 27.3: 184 tests passed with all private fixtures, none skipped.
