@@ -61,8 +61,10 @@ group membership in App Store Connect. No public release is recorded.
    The December 12 [handoff draft](historical-maintainer-handoff-2026-12-12.md)
    and [inspection draft](historical-usb-inspection-plan-2026-12-12.md)
    are historical only.
-3. December 29 GitHub check: default `main`, one additional branch
-   `prototype/accessoryaccess-iousblib` at `bda4a4b` (preserved).
+3. December 29, 2026: only `main` remains locally and on GitHub. The hybrid
+   branch was retired after all seven interface tests passed from a fresh
+   GitHub clone of `main` alone at `17cf75c`. [Reproduce the experiment](../research/README.md#reproduce-the-hybrid-without-changing-your-checkout)
+   using `bda4a4b` (the second parent of `29aa62c`), not a branch name.
    No [issues](https://github.com/qayshp/gulikit-updater/issues),
    [PRs](https://github.com/qayshp/gulikit-updater/pulls), Git tags,
    [GitHub releases](https://github.com/qayshp/gulikit-updater/releases)
